@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title> Polity_President_VP </title>
+<style>
+    :root {
+        --bg-color: #121212;
+        --surface-color: #1e1e1e;
+        --primary-cyan: #369BFF;
+        --primary-blue: #2979ff;
+        --text-primary: #ffffff;
+        --text-secondary: #b3b3b3;
+        --border-color: #333333;
+        
+        --color-not-visited: #9e9e9e;
+        --color-not-answered: #f44336;
+        --color-answered: #4caf50;
+        --color-marked: #9c27b0;
+    }
+    
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    
+    /* 100dvh prevents mobile browser URL bars from hiding the bottom elements */
+    body { background-color: var(--bg-color); color: var(--text-primary); height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+    
+    /* Views */
+    .view { display: none; flex-direction: column; height: 100%; overflow: hidden; }
+    .view.active { display: flex; }
+    
+    /* Landing Page */
+    .landing-container { max-width: 800px; margin: auto; padding: 40px 20px; text-align: center; overflow-y: auto; }
+    .landing-container h1 { color: var(--primary-cyan); font-size: 2rem; margin-bottom: 20px; }
+    .instructions { background: var(--surface-color); border: 1px solid var(--border-color); border-radius: 10px; padding: 25px; text-align: left; margin-bottom: 30px; line-height: 1.6; }
+    .instructions h3 { color: var(--primary-cyan); margin-bottom: 15px; }
+    .instructions ul { margin-left: 20px; }
+    .start-btn { background: var(--primary-blue); color: #fff; border: none; padding: 15px 30px; font-size: 1.2rem; font-weight: bold; border-radius: 5px; cursor: pointer; transition: 0.2s; text-transform: uppercase; }
+    .start-btn:hover { background: #1565c0; transform: scale(1.05); }
+
+    /* Header */
+    .header { background-color: var(--surface-color); border-bottom: 2px solid var(--primary-cyan); padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; z-index: 50; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+    .header h1 { font-size: 1.2rem; font-weight: 600; color: var(--primary-cyan); }
+    .timer-container { font-size: 1.2rem; font-weight: bold; background: #2a2a2a; padding: 5px 15px; border-radius: 5px; border: 1px solid var(--primary-blue); }
+    
+    /* Mobile Top Bar (Toggle Palette & Submit) */
+    .mobile-top-bar { display: none; width: 100%; flex-shrink: 0; z-index: 40; border-bottom: 1px solid var(--border-color); }
+    .mobile-top-bar button { flex: 1; padding: 12px; border: none; font-weight: bold; font-size: 0.95rem; cursor: pointer; text-transform: uppercase; }
+    .btn-toggle-top { background: #2a2a2a; color: var(--primary-cyan); border-right: 1px solid var(--border-color) !important; }
+    .btn-submit-top { background: var(--color-answered); color: #fff; }
+
+    /* Main Layout */
+    .main-container { display: flex; flex: 1; overflow: hidden; position: relative; }
+    
+    /* Quiz Left Panel */
+    .quiz-left-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    
+    /* Question Scrolling Area */
+    .question-scroll-area { flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 40px; }
+    .q-header { display: flex; justify-content: space-between; margin-bottom: 20px; font-weight: bold; font-size: 1.1rem; color: var(--primary-cyan); border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+    .question-text { font-size: 1.1rem; line-height: 1.6; margin-bottom: 15px; }
+    .question-tamil { font-size: 1.1rem; line-height: 1.6; color: var(--primary-cyan); margin-bottom: 25px; }
+    
+    .options-list { display: flex; flex-direction: column; gap: 12px; }
+    .option-label { display: flex; align-items: center; padding: 12px 15px; background: #2a2a2a; border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer; transition: 0.2s; }
+    .option-label:hover { border-color: var(--primary-cyan); background: #333; }
+    .option-label input { margin-right: 15px; transform: scale(1.2); accent-color: var(--primary-cyan); }
+    
+    /* Pinned Action Buttons Footer */
+    .action-buttons { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 10px; padding: 15px 20px; background: var(--surface-color); border-top: 1px solid var(--border-color); z-index: 10; box-shadow: 0 -4px 10px rgba(0,0,0,0.3); }
+    .btn { padding: 10px 15px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; transition: 0.2s; color: #fff; text-transform: uppercase; font-size: 0.85rem; display: flex; justify-content: center; align-items: center; text-align: center; }
+    .btn-prev { background: #424242; }
+    .btn-prev:hover { background: #616161; }
+    .btn-clear { background: #f44336; }
+    .btn-clear:hover { background: #d32f2f; }
+    .btn-mark { background: var(--color-marked); }
+    .btn-mark:hover { background: #7b1fa2; }
+    .btn-save { background: var(--primary-blue); margin-left: auto; }
+    .btn-save:hover { background: #1565c0; }
+
+    /* Palette Section */
+    .palette-section { width: 320px; background: var(--surface-color); border-left: 1px solid var(--border-color); display: flex; flex-direction: column; transition: transform 0.3s ease; flex-shrink: 0; }
+    .palette-header { padding: 15px; border-bottom: 1px solid var(--border-color); font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
+    .palette-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 15px; overflow-y: auto; }
+    .q-bubble { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.9rem; color: #fff; background: var(--color-not-visited); border: 2px solid transparent; }
+    .q-bubble.active { border-color: var(--primary-cyan); transform: scale(1.1); box-shadow: 0 0 8px var(--primary-cyan); }
+    
+    .status-0 { background: var(--color-not-visited); color: #000; } 
+    .status-1 { background: var(--color-not-answered); } 
+    .status-2 { background: var(--color-answered); } 
+    .status-3 { background: var(--color-marked); } 
+    .status-4 { background: var(--color-marked); position: relative; } 
+    .status-4::after { content: ''; position: absolute; bottom: 2px; right: 2px; width: 8px; height: 8px; background: var(--color-answered); border-radius: 50%; border: 1px solid #fff; }
+
+    .legend { padding: 15px; font-size: 0.8rem; border-top: 1px solid var(--border-color); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-box { width: 15px; height: 15px; border-radius: 3px; }
+    .btn-submit-desktop { background: var(--color-answered); width: 100%; padding: 12px; }
+
+    /* Custom Modals (No native alerts) */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 2000; justify-content: center; align-items: center; padding: 20px; }
+    .modal-content { background: var(--surface-color); padding: 30px; border-radius: 10px; width: 100%; max-width: 500px; border: 1px solid var(--border-color); text-align: center; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+    .modal-content h2 { color: var(--primary-cyan); margin-bottom: 20px; }
+    .modal-actions { display: flex; justify-content: center; gap: 15px; margin-top: 25px; }
+    
+    /* Results View */
+    .results-container { max-width: 900px; margin: auto; padding: 40px 20px; text-align: center; overflow-y: auto; width: 100%; }
+    .result-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin: 30px 0; }
+    .stat-box { background: #2a2a2a; padding: 20px; border-radius: 8px; border-bottom: 4px solid #666; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .stat-box.st-score { border-color: var(--primary-cyan); grid-column: span 2; }
+    .stat-box.st-correct { border-color: var(--color-answered); }
+    .stat-box.st-wrong { border-color: var(--color-not-answered); }
+    .stat-box h3 { font-size: 2.5rem; margin-bottom: 5px; }
+    .stat-box.st-score h3 { font-size: 3.5rem; color: var(--primary-cyan); }
+    
+    /* Tabbed Review Section */
+    #detailed-review-section { display: none; margin-top: 40px; }
+    .review-tabs { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; flex-wrap: wrap; }
+    .tab-btn { background: #2a2a2a; border: 1px solid var(--border-color); color: var(--text-secondary); padding: 12px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; flex: 1; min-width: 110px; text-align: center; transition: 0.2s; }
+    .tab-btn:hover { background: #333; }
+    .tab-btn.active { color: #fff; border-bottom: 3px solid; }
+    .tab-btn[data-tab="correct"].active { border-color: var(--color-answered); background: rgba(76, 175, 80, 0.1); }
+    .tab-btn[data-tab="wrong"].active { border-color: var(--color-not-answered); background: rgba(244, 67, 54, 0.1); }
+    .tab-btn[data-tab="unattempted"].active { border-color: var(--color-not-visited); background: rgba(158, 158, 158, 0.1); }
+    
+    .tab-content { display: none; text-align: left; }
+    .tab-content.active { display: block; }
+    
+    .review-item { padding: 20px; background: #2a2a2a; margin-bottom: 15px; border-radius: 8px; border-left: 5px solid var(--border-color); }
+    .review-item.correct { border-left-color: var(--color-answered); }
+    .review-item.wrong { border-left-color: var(--color-not-answered); }
+    .review-item.unattempted { border-left-color: var(--color-not-visited); }
+    
+    .answer-tag { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; font-weight: bold; margin-top: 10px; }
+    .tag-correct { background: rgba(76, 175, 80, 0.2); color: #81c784; border: 1px solid #4caf50; }
+    .tag-wrong { background: rgba(244, 67, 54, 0.2); color: #e57373; border: 1px solid #f44336; }
+    .tag-unattempted { background: rgba(158, 158, 158, 0.2); color: #e0e0e0; border: 1px solid #9e9e9e; }
+    
+    .explanation-box { margin-top: 12px; padding: 12px; background: #1e1e1e; border-radius: 5px; border-left: 3px solid var(--primary-cyan); font-size: 0.95rem; line-height: 1.5; color: #ddd; }
+
+    /* MOBILE SPECIFIC OVERRIDES */
+    @media (max-width: 768px) {
+        .mobile-top-bar { display: flex; }
+        .palette-section { position: absolute; top: 0; right: 0; height: 100%; transform: translateX(100%); z-index: 100; box-shadow: -5px 0 15px rgba(0,0,0,0.5); }
+        .palette-section.open { transform: translateX(0); }
+        
+        .result-grid { grid-template-columns: 1fr; }
+        .stat-box.st-score { grid-column: span 1; }
+        
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            padding: 10px;
+            padding-bottom: max(10px, env(safe-area-inset-bottom));
+        }
+        .btn-save { grid-column: span 2; margin-left: 0; padding: 15px; font-size: 1.1rem; order: 1; }
+        .btn-mark { order: 2; padding: 12px; }
+        .btn-clear { order: 3; padding: 12px; }
+        .btn-prev { grid-column: span 2; order: 4; padding: 12px; }
+    }
+</style>
+</head>
+<body>
+
+<!-- VIEW 1: Landing Page -->
+<div id="view-landing" class="view active">
+    <div class="landing-container">
+        <h1>Polity_President_VP</h1>
+        <div class="instructions">
+            <h3>📝 Instructions:</h3>
+            <ul>
+                <li><strong>Total Questions:</strong> 100 (Bilingual: English & Tamil).</li>
+                <li><strong>Time Allotted:</strong> 30 Minutes.</li>
+                <li><strong>Marking Scheme:</strong> +1 mark for correct answers, <strong>-0.33 marks</strong> for incorrect answers.</li>
+                <li>Questions are shuffled automatically for every attempt.</li>
+                <li>Use the Question Palette to navigate. You can Mark questions for review.</li>
+                <li>Ensure you have a stable connection. Do not refresh the page during the exam.</li>
+            </ul>
+        </div>
+        <button class="start-btn" onclick="startQuiz()">I am ready to begin</button>
+    </div>
+</div>
+
+<!-- VIEW 2: Main Quiz -->
+<div id="view-quiz" class="view">
+    
+    <div class="header">
+        <h1> Polity_President_VP </h1>
+        <div class="timer-container" id="timer">30:00</div>
+    </div>
+
+    <!-- Mobile Explicit Top Bar -->
+    <div class="mobile-top-bar">
+        <button class="btn-toggle-top" onclick="togglePalette()">☰ Question Palette</button>
+        <button class="btn-submit-top" onclick="showSubmitConfirm()">Submit Exam</button>
+    </div>
+
+    <div class="main-container">
+        
+        <!-- Question Panel (Scrollable content + Fixed Footer) -->
+        <div class="quiz-left-panel">
+            
+            <div class="question-scroll-area">
+                <div class="q-header">
+                    <span id="q-no">Question 1</span>
+                    <span style="color: var(--text-secondary); font-size: 0.9rem;">Negative Marks: -0.33</span>
+                </div>
+                
+                <div class="question-text" id="q-text-en">Loading...</div>
+                <div class="question-tamil" id="q-text-ta">ஏற்றுகிறது...</div>
+                
+                <div class="options-list" id="options-container"></div>
+            </div>
+            
+            <!-- Fixed Action Buttons Footer -->
+            <div class="action-buttons">
+                <button class="btn btn-save" onclick="saveAndNext()">Save & Next ►</button>
+                <button class="btn btn-mark" onclick="markAndNext()">Mark & Next</button>
+                <button class="btn btn-clear" onclick="clearResponse()">Clear</button>
+                <button class="btn btn-prev" onclick="prevQuestion()">◄ Previous</button>
+            </div>
+            
+        </div>
+        
+        <!-- Collapsible Palette -->
+        <div class="palette-section" id="palette">
+            <div class="palette-header">
+                <span>Question Palette</span>
+                <button onclick="togglePalette()" class="btn btn-prev" style="padding: 5px; display: none;" id="close-palette-btn">X</button>
+            </div>
+            <div class="palette-grid" id="palette-grid"></div>
+            <div class="legend">
+                <div class="legend-item"><div class="legend-box status-2"></div> Answered</div>
+                <div class="legend-item"><div class="legend-box status-1"></div> Not Answered</div>
+                <div class="legend-item"><div class="legend-box status-0"></div> Not Visited</div>
+                <div class="legend-item"><div class="legend-box status-3"></div> Marked</div>
+                <div class="legend-item"><div class="legend-box status-4"></div> Ans & Marked</div>
+            </div>
+            <div style="padding: 15px;">
+                <button class="btn btn-submit btn-submit-desktop" onclick="showSubmitConfirm()">SUBMIT EXAM</button>
+            </div>
+        </div>
+        
+    </div>
+</div>
+
+<!-- Custom Confirmation Modal -->
+<div class="modal-overlay" id="confirm-modal">
+    <div class="modal-content">
+        <h2>Submit Exam?</h2>
+        <p>Are you sure you want to submit? You will not be able to change your answers.</p>
+        <p id="unanswered-warning" style="color: var(--color-not-answered); margin-top: 10px; font-weight: bold; display: none;"></p>
+        <div class="modal-actions">
+            <button class="btn btn-prev" onclick="closeSubmitConfirm()">No, Go Back</button>
+            <button class="btn btn-submit" style="width: auto; margin-top: 0; padding: 10px 20px;" onclick="submitExam()">Yes, Submit</button>
+        </div>
+    </div>
+</div>
+
+<!-- VIEW 3: Results & Review -->
+<div id="view-results" class="view">
+    <div class="results-container">
+        <h1 style="color: var(--primary-cyan); font-size: 2.2rem; margin-bottom: 20px;">Exam Submitted Successfully</h1>
+        
+        <div class="result-grid">
+            <div class="stat-box st-score">
+                <div>Final Score</div>
+                <h3 id="res-score">0.00</h3>
+                <div style="color: var(--text-secondary); font-size: 0.9rem;" id="out-of-text">(Out of 100)</div>
+            </div>
+            <div class="stat-box st-correct">
+                <h3 id="res-correct">0</h3>
+                <div>Correct</div>
+            </div>
+            <div class="stat-box st-wrong">
+                <h3 id="res-wrong">0</h3>
+                <div>Incorrect</div>
+            </div>
+        </div>
+        
+        <p style="font-size: 1.1rem; color: var(--text-secondary); margin-bottom: 25px;">Unattempted Questions: <strong id="res-unattempted" style="color: #fff;">0</strong></p>
+        
+        <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;" id="post-exam-actions">
+            <button class="btn btn-save" onclick="showDetailedReview()">View Detailed Review</button>
+            <button class="btn btn-prev" onclick="location.reload()">Restart Quiz</button>
+        </div>
+        
+        <!-- 3-Section Tabbed Review -->
+        <div id="detailed-review-section">
+            <h2 style="margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">Test Review</h2>
+            
+            <div class="review-tabs">
+                <button class="tab-btn" data-tab="correct" onclick="switchTab('correct')">Correct (<span id="tab-count-correct">0</span>)</button>
+                <button class="tab-btn" data-tab="wrong" onclick="switchTab('wrong')">Incorrect (<span id="tab-count-wrong">0</span>)</button>
+                <button class="tab-btn" data-tab="unattempted" onclick="switchTab('unattempted')">Unattempted (<span id="tab-count-unattempted">0</span>)</button>
+            </div>
+            
+            <div id="review-content-correct" class="tab-content"></div>
+            <div id="review-content-wrong" class="tab-content"></div>
+            <div id="review-content-unattempted" class="tab-content"></div>
+        </div>
+        
+    </div>
+</div>
+
+<script>
+const baseQuizData = [
+    // ================= 60 PRESIDENT STANDARD MCQS (Q1 - Q60) =================
+    // Block 1 (0, 1, 2, 3)
+    // 1 (a: 0)
+    {
+        qE: "Which Part and Articles of the Indian Constitution primarily cover Chapter 7, 'The President'?",
+        qT: "இந்திய அரசியலமைப்பின் எந்தப் பகுதி மற்றும் பிரிவுகள் 'குடியரசுத் தலைவர்' அத்தியாயத்தை உள்ளடக்கியுள்ளன?",
+        oE: ["Part V, Articles 52 to 62", "Part V, Articles 63 to 71", "Part IV, Articles 36 to 51", "Part VI, Articles 52 to 62"],
+        oT: ["பகுதி V, பிரிவுகள் 52 முதல் 62 வரை", "பகுதி V, பிரிவுகள் 63 முதல் 71 வரை", "பகுதி IV, பிரிவுகள் 36 முதல் 51 வரை", "பகுதி VI, பிரிவுகள் 52 முதல் 62 வரை"],
+        a: 0,
+        exp: "Articles 52 to 62 in Part V of the Constitution cover the office of the President of India."
+    },
+    // 2 (a: 1)
+    {
+        qE: "On which date was the office of the President of India created?",
+        qT: "இந்தியக் குடியரசுத் தலைவர் பதவி எந்தத் தேதியில் உருவாக்கப்பட்டது?",
+        oE: ["15 August 1947", "26 January 1950", "26 November 1949", "24 January 1950"],
+        oT: ["ஆகஸ்ட் 15, 1947", "ஜனவரி 26, 1950", "நவம்பர் 26, 1949", "ஜனவரி 24, 1950"],
+        a: 1,
+        exp: "The office of the President of India was created on 26 January 1950."
+    },
+    // 3 (a: 2)
+    {
+        qE: "Who was the first President of India, serving from 1950 to 1962?",
+        qT: "1950 முதல் 1962 வரை பதவி வகித்த இந்தியாவின் முதல் குடியரசுத் தலைவர் யார்?",
+        oE: ["Dr. S. Radhakrishnan", "Zakir Hussain", "Rajendra Prasad", "V. V. Giri"],
+        oT: ["டாக்டர் எஸ். ராதாகிருஷ்ணன்", "ஜாகிர் உசேன்", "ராஜேந்திர பிரசாத்", "வி. வி. கிரி"],
+        a: 2,
+        exp: "Rajendra Prasad was the first President of India, serving from 1950 to 1962."
+    },
+    // 4 (a: 3)
+    {
+        qE: "What are the monthly salary and pension of the President of India respectively?",
+        qT: "இந்தியக் குடியரசுத் தலைவரின் மாதாந்திர ஊதியம் மற்றும் ஓய்வூதியம் முறையே எவ்வளவு?",
+        oE: ["₹4 lakhs and ₹2 lakhs", "₹3 lakhs and ₹1.5 lakhs", "₹6 lakhs and ₹3 lakhs", "₹5 lakhs and ₹2.5 lakhs"],
+        oT: ["₹4 லட்சம் மற்றும் ₹2 லட்சம்", "₹3 லட்சம் மற்றும் ₹1.5 லட்சம்", "₹6 லட்சம் மற்றும் ₹3 லட்சம்", "₹5 லட்சம் மற்றும் ₹2.5 லட்சம்"],
+        a: 3,
+        exp: "The President receives a salary of ₹5 lakhs and a pension of ₹2.5 lakhs."
+    },
+
+    // Block 2 (2, 0, 3, 1)
+    // 5 (a: 2)
+    {
+        qE: "Who was the first President of India to be elected unopposed and also the youngest President of India?",
+        qT: "போட்டியின்றித் தேர்ந்தெடுக்கப்பட்ட முதல் குடியரசுத் தலைவரும், இந்தியாவின் இளைய குடியரசுத் தலைவருமானவர் யார்?",
+        oE: ["V. V. Giri", "Pratibha Patil", "Neelam Sanjiva Reddy", "Draupadi Murmu"],
+        oT: ["வி. வி. கிரி", "பிரதிபா பாட்டீல்", "நீலம் சஞ்சீவ ரெட்டி", "திரௌபதி முர்மு"],
+        a: 2,
+        exp: "Neelam Sanjiva Reddy was the first President elected unopposed and the youngest President of India."
+    },
+    // 6 (a: 0)
+    {
+        qE: "Who is the first tribal President of India and the first President born after independence?",
+        qT: "இந்தியாவின் முதல் பழங்குடியினக் குடியரசுத் தலைவரும், சுதந்திரத்திற்குப் பிறகு பிறந்த முதல் குடியரசுத் தலைவருமானவர் யார்?",
+        oE: ["Draupadi Murmu", "Pratibha Patil", "Neelam Sanjiva Reddy", "Rajendra Prasad"],
+        oT: ["திரௌபதி முர்மு", "பிரதிபா பாட்டீல்", "நீலம் சஞ்சீவ ரெட்டி", "ராஜேந்திர பிரசாத்"],
+        a: 0,
+        exp: "Draupadi Murmu is the first tribal President and the first President born after independence."
+    },
+    // 7 (a: 3)
+    {
+        qE: "Who was the first woman President of India?",
+        qT: "இந்தியாவின் முதல் பெண் குடியரசுத் தலைவர் யார்?",
+        oE: ["Draupadi Murmu", "Sarojini Naidu", "Indira Gandhi", "Pratibha Patil"],
+        oT: ["திரௌபதி முர்மு", "சரோஜினி நாயுடு", "இந்திரா காந்தி", "பிரதிபா பாட்டீல்"],
+        a: 3,
+        exp: "Pratibha Patil was the first woman President of India."
+    },
+    // 8 (a: 1)
+    {
+        qE: "Which President of India won the presidential election as an independent candidate?",
+        qT: "சுயேச்சை வேட்பாளராகப் போட்டியிட்டு வெற்றி பெற்ற இந்தியக் குடியரசுத் தலைவர் யார்?",
+        oE: ["Neelam Sanjiva Reddy", "V. V. Giri", "Zakir Hussain", "Rajendra Prasad"],
+        oT: ["நீலம் சஞ்சீவ ரெட்டி", "வி. வி. கிரி", "ஜாகிர் உசேன்", "ராஜேந்திர பிரசாத்"],
+        a: 1,
+        exp: "V. V. Giri won the presidential election as an independent candidate."
+    },
+
+    // Block 3 (1, 3, 0, 2)
+    // 9 (a: 1)
+    {
+        qE: "From which country's constitution was the method of election of the President of India borrowed?",
+        qT: "இந்தியக் குடியரசுத் தலைவரைத் தேர்ந்தெடுக்கும் முறை எந்த நாட்டின் அரசியலமைப்பிலிருந்து பெறப்பட்டது?",
+        oE: ["USA Constitution", "Irish Constitution", "British Constitution", "Canadian Constitution"],
+        oT: ["அமெரிக்க அரசியலமைப்பு", "அயர்லாந்து அரசியலமைப்பு", "பிரிட்டிஷ் அரசியலமைப்பு", "கனடா அரசியலமைப்பு"],
+        a: 1,
+        exp: "The method of election of the President is borrowed from the Irish Constitution."
+    },
+    // 10 (a: 3)
+    {
+        qE: "Which of the following is NOT part of the Union Executive along with the President?",
+        qT: "குடியரசுத் தலைவருடன் சேர்ந்து மத்திய நிர்வாகத் துறையின் அங்கமாக இல்லாதவர் யார்?",
+        oE: ["Vice-President", "Prime Minister", "Attorney-General of India", "Chief Justice of India"],
+        oT: ["துணைக் குடியரசுத் தலைவர்", "பிரதமர்", "இந்தியத் தலைமை வழக்கறிஞர்", "இந்தியத் தலைமை நீதிபதி"],
+        a: 3,
+        exp: "The Union Executive comprises the President, Vice-President, Prime Minister, Council of Ministers, and Attorney-General of India."
+    },
+    // 11 (a: 0)
+    {
+        qE: "Which Article states that 'there shall be a President of India'?",
+        qT: "'இந்தியாவிற்கு ஒரு குடியரசுத் தலைவர் இருப்பார்' என்று கூறும் அரசியலமைப்புப் பிரிவு எது?",
+        oE: ["Article 52", "Article 53", "Article 54", "Article 55"],
+        oT: ["பிரிவு 52", "பிரிவு 53", "பிரிவு 54", "பிரிவு 55"],
+        a: 0,
+        exp: "Article 52 states that there shall be a President of India."
+    },
+    // 12 (a: 2)
+    {
+        qE: "Which Article vests the executive power of the Union in the President as the De jure (Nominal) Executive?",
+        qT: "மத்திய அரசின் நிர்வாக அதிகாரம் பெயரளவு நிர்வாகியான குடியரசுத் தலைவரிடம் இருக்கும் என்று கூறும் பிரிவு எது?",
+        oE: ["Article 52", "Article 54", "Article 53", "Article 56"],
+        oT: ["பிரிவு 52", "பிரிவு 54", "பிரிவு 53", "பிரிவு 56"],
+        a: 2,
+        exp: "Article 53 deals with the executive power of the President (De jure / Nominal Executive)."
+    },
+
+    // Block 4 (3, 2, 1, 0)
+    // 13 (a: 3)
+    {
+        qE: "Which Article deals with the Electoral College of the President of India?",
+        qT: "இந்தியக் குடியரசுத் தலைவரின் வாக்காளர் குழுமம் பற்றிக் கூறும் பிரிவு எது?",
+        oE: ["Article 52", "Article 53", "Article 55", "Article 54"],
+        oT: ["பிரிவு 52", "பிரிவு 53", "பிரிவு 55", "பிரிவு 54"],
+        a: 3,
+        exp: "Article 54 deals with the electoral college of the President, while Article 55 deals with the manner of election."
+    },
+    // 14 (a: 2)
+    {
+        qE: "By which Constitutional Amendment Act were the elected members of the Legislative Assemblies of Delhi and Puducherry included in the Presidential Electoral College?",
+        qT: "டெல்லி மற்றும் புதுச்சேரி சட்டமன்றங்களின் தேர்ந்தெடுக்கப்பட்ட உறுப்பினர்கள் எந்த அரசியலமைப்புத் திருத்தச் சட்டத்தால் குடியரசுத் தலைவர் வாக்காளர் குழுமத்தில் சேர்க்கப்பட்டனர்?",
+        oE: ["42nd Amendment Act, 1976", "44th Amendment Act, 1978", "70th Amendment Act, 1992", "69th Amendment Act, 1991"],
+        oT: ["42வது திருத்தச் சட்டம், 1976", "44வது திருத்தச் சட்டம், 1978", "70வது திருத்தச் சட்டம், 1992", "69வது திருத்தச் சட்டம், 1991"],
+        a: 2,
+        exp: "The 70th Constitutional Amendment Act of 1992 included the elected MLAs of Delhi and Puducherry in the President's electoral college."
+    },
+    // 15 (a: 1)
+    {
+        qE: "Which Article deals with the manner of election of the President of India?",
+        qT: "இந்தியக் குடியரசுத் தலைவரைத் தேர்ந்தெடுக்கும் முறை பற்றிக் கூறும் பிரிவு எது?",
+        oE: ["Article 54", "Article 55", "Article 56", "Article 57"],
+        oT: ["பிரிவு 54", "பிரிவு 55", "பிரிவு 56", "பிரிவு 57"],
+        a: 1,
+        exp: "Article 55 deals with the manner of election of the President of India."
+    },
+    // 16 (a: 0)
+    {
+        qE: "To whom does the President of India address a handwritten resignation letter, and to whom must that person communicate it?",
+        qT: "இந்தியக் குடியரசுத் தலைவர் தனது கைப்பட எழுதிய ராஜினாமா கடிதத்தை யாரிடம் வழங்க வேண்டும், அவர் அதை யாருக்குத் தெரிவிக்க வேண்டும்?",
+        oE: ["Vice-President, who communicates it to the Speaker of Lok Sabha", "Chief Justice of India, who communicates it to the Prime Minister", "Speaker of Lok Sabha, who communicates it to the Vice-President", "Prime Minister, who communicates it to the Chief Justice of India"],
+        oT: ["துணைக் குடியரசுத் தலைவர், அவர் அதை மக்களவைத் தலைவருக்குத் தெரிவிக்க வேண்டும்", "இந்தியத் தலைமை நீதிபதி, அவர் அதைப் பிரதமருக்குத் தெரிவிக்க வேண்டும்", "மக்களவைத் தலைவர், அவர் அதைத் துணைக் குடியரசுத் தலைவருக்குத் தெரிவிக்க வேண்டும்", "பிரதமர், அவர் அதை இந்தியத் தலைமை நீதிபதிக்குத் தெரிவிக்க வேண்டும்"],
+        a: 0,
+        exp: "Under Article 56, the President submits a handwritten resignation letter to the Vice-President, who must communicate it to the Speaker of Lok Sabha."
+    },
+
+    // Block 5 (0, 2, 1, 3)
+    // 17 (a: 0)
+    {
+        qE: "Which Article allows the President of India to be eligible for re-election any number of times?",
+        qT: "இந்தியக் குடியரசுத் தலைவர் எத்தனை முறை வேண்டுமானாலும் மீண்டும் தேர்ந்தெடுக்கப்படத் தகுதியுடையவர் எனக் கூறும் பிரிவு எது?",
+        oE: ["Article 57", "Article 56", "Article 58", "Article 59"],
+        oT: ["பிரிவு 57", "பிரிவு 56", "பிரிவு 58", "பிரிவு 59"],
+        a: 0,
+        exp: "Article 57 provides for eligibility for re-election any number of times."
+    },
+    // 18 (a: 2)
+    {
+        qE: "Under Article 58, what is the minimum age required to become the President of India?",
+        qT: "பிரிவு 58-இன் கீழ் இந்தியக் குடியரசுத் தலைவர் ஆவதற்குத் தேவையான குறைந்தபட்ச வயது என்ன?",
+        oE: ["25 years", "30 years", "35 years", "40 years"],
+        oT: ["25 வயது", "30 வயது", "35 வயது", "40 வயது"],
+        a: 2,
+        exp: "Under Article 58, a Presidential candidate must be a citizen of India, above 35 years of age, qualified for Lok Sabha election, and not hold any office of profit."
+    },
+    // 19 (a: 1)
+    {
+        qE: "To be eligible for election as President under Article 58, a candidate must be qualified for election as a member of which House?",
+        qT: "பிரிவு 58-இன் கீழ் குடியரசுத் தலைவர் தேர்தலுக்குத் தகுதி பெற, ஒரு வேட்பாளர் எந்த அவையின் உறுப்பினராகத் தேர்ந்தெடுக்கப்படும் தகுதியைப் பெற்றிருக்க வேண்டும்?",
+        oE: ["Rajya Sabha", "Lok Sabha", "State Legislative Assembly", "State Legislative Council"],
+        oT: ["மாநிலங்களவை", "மக்களவை", "மாநில சட்டமன்றம்", "மாநில சட்ட மேலவை"],
+        a: 1,
+        exp: "A Presidential candidate must be qualified for election as a member of the House of the People (Lok Sabha)."
+    },
+    // 20 (a: 3)
+    {
+        qE: "Which Article lays down the conditions of the President's office, including rent-free official residence and maintenance of emoluments during tenure?",
+        qT: "வாடகையில்லா அரசு இல்லம் மற்றும் பதவிக்காலத்தில் ஊதியப் பாதுகாப்பு உள்ளிட்ட குடியரசுத் தலைவர் பதவியின் நிபந்தனைகளைக் கூறும் பிரிவு எது?",
+        oE: ["Article 56", "Article 57", "Article 58", "Article 59"],
+        oT: ["பிரிவு 56", "பிரிவு 57", "பிரிவு 58", "பிரிவு 59"],
+        a: 3,
+        exp: "Article 59 specifies the conditions of the President's office."
+    },
+
+    // Block 6 (1, 0, 3, 2)
+    // 21 (a: 1)
+    {
+        qE: "Under Article 60, in whose presence does the President of India take the oath or affirmation?",
+        qT: "பிரிவு 60-இன் கீழ் இந்தியக் குடியரசுத் தலைவர் யாருடைய முன்னிலையில் பதவிப் பிரமாணம் எடுத்துக்கொள்கிறார்?",
+        oE: ["Vice-President of India", "Chief Justice of India", "Speaker of Lok Sabha", "Prime Minister of India"],
+        oT: ["இந்தியத் துணைக் குடியரசுத் தலைவர்", "இந்தியத் தலைமை நீதிபதி", "மக்களவைத் தலைவர்", "இந்தியப் பிரதமர்"],
+        a: 1,
+        exp: "Under Article 60, the President takes the oath in the presence of the Chief Justice of India (or the senior-most judge of the SC in the absence of the CJI)."
+    },
+    // 22 (a: 0)
+    {
+        qE: "Under Article 61, on what sole ground can the President of India be impeached?",
+        qT: "பிரிவு 61-இன் கீழ் எந்த ஒரு காரணத்திற்காக மட்டுமே இந்தியக் குடியரசுத் தலைவரைப் பதவி நீக்கம் (Impeachment) செய்ய முடியும்?",
+        oE: ["Violation of the Constitution", "Proved misbehaviour", "Incapacity", "Financial instability"],
+        oT: ["அரசியலமைப்பை மீறுதல்", "நிரூபிக்கப்பட்ட தவறான நடத்தை", "திறமையின்மை", "நிதி நிலையற்ற தன்மை"],
+        a: 0,
+        exp: "Article 61 provides for the impeachment of the President solely on the ground of 'violation of the Constitution'."
+    },
+    // 23 (a: 3)
+    {
+        qE: "To initiate an impeachment charge against the President in either House of Parliament, what fraction of the total members of that House must sign the charge?",
+        qT: "நாடாளுமன்றத்தின் எந்த அவையிலும் குடியரசுத் தலைவருக்கு எதிராகப் பதவி நீக்கக் குற்றச்சாட்டைத் தொடங்க அந்த அவையின் மொத்த உறுப்பினர்களில் எத்தனை பங்கு உறுப்பினர்கள் கையெழுத்திட வேண்டும்?",
+        oE: ["1/2 of total members", "1/3rd of total members", "2/3rd of total members", "1/4th of total members"],
+        oT: ["மொத்த உறுப்பினர்களில் 1/2 பங்கு", "மொத்த உறுப்பினர்களில் 1/3 பங்கு", "மொத்த உறுப்பினர்களில் 2/3 பங்கு", "மொத்த உறுப்பினர்களில் 1/4 பங்கு"],
+        a: 3,
+        exp: "The impeachment charge must be signed by 1/4th of the total members of the initiating House, with a notice period of 14 working days."
+    },
+    // 24 (a: 2)
+    {
+        qE: "How many working days' prior notice must be given before passing an impeachment resolution against the President?",
+        qT: "குடியரசுத் தலைவருக்கு எதிரான பதவி நீக்கத் தீர்மானத்தை நிறைவேற்றுவதற்கு முன்பு எத்தனை வேலை நாட்கள் முன் அறிவிப்பு கொடுக்கப்பட வேண்டும்?",
+        oE: ["7 working days", "10 working days", "14 working days", "30 working days"],
+        oT: ["7 வேலை நாட்கள்", "10 வேலை நாட்கள்", "14 வேலை நாட்கள்", "30 வேலை நாட்கள்"],
+        a: 2,
+        exp: "A notice period of 14 working days is required before passing the impeachment resolution."
+    },
+
+    // Block 7 (3, 1, 2, 0)
+    // 25 (a: 3)
+    {
+        qE: "What majority is required in both Houses of Parliament to pass a Presidential impeachment resolution under Article 61?",
+        qT: "பிரிவு 61-இன் கீழ் குடியரசுத் தலைவர் பதவி நீக்கத் தீர்மானத்தை நாடாளுமன்றத்தின் இரு அவைகளிலும் நிறைவேற்றத் தேவையான பெரும்பான்மை எது?",
+        oE: ["Simple majority", "Effective majority", "2/3rd of members present and voting", "2/3rd majority of the total membership of the House"],
+        oT: ["சாதாரணப் பெரும்பான்மை", "செயல்திறன் பெரும்பான்மை", "வருகை தந்து வாக்களிப்பவர்களில் 2/3 பங்கு", "அவையின் மொத்த உறுப்பினர்களில் 2/3 பங்கு பெரும்பான்மை"],
+        a: 3,
+        exp: "Both the initiating House and the investigating second House must pass the resolution by a 2/3rd majority of the total membership of the House."
+    },
+    // 26 (a: 1)
+    {
+        qE: "Under Article 62, within what period must an election be conducted to fill a vacancy in the President's office caused by death, resignation, or removal?",
+        qT: "பிரிவு 62-இன் கீழ் இறப்பு, ராஜினாமா அல்லது பதவி நீக்கத்தால் குடியரசுத் தலைவர் பதவியில் ஏற்படும் காலியிடத்தை நிரப்ப எத்தனை காலத்திற்குள் தேர்தல் நடத்தப்பட வேண்டும்?",
+        oE: ["Within 3 months", "Within 6 months", "Within 1 month", "Within 1 year"],
+        oT: ["3 மாதங்களுக்குள்", "6 மாதங்களுக்குள்", "1 மாதத்திற்குள்", "1 ஆண்டிற்குள்"],
+        a: 1,
+        exp: "An election to fill a vacancy caused by death, resignation, or removal must be conducted within 6 months."
+    },
+    // 27 (a: 2)
+    {
+        qE: "Who was the Chief Justice of India who served as the Acting President of India?",
+        qT: "இந்தியாவின் பொறுப்புக் குடியரசுத் தலைவராகப் பணியாற்றிய இந்தியத் தலைமை நீதிபதி யார்?",
+        oE: ["Justice H. J. Kania", "Justice P. N. Bhagwati", "Mohammad Hidayatullah", "Justice Y. V. Chandrachud"],
+        oT: ["நீதிபதி எச். ஜே. கனியா", "நீதிபதி பி. என். பகவதி", "முகமது ஹிதயத்துல்லா", "நீதிபதி ஒய். வி. சந்திரசூட்"],
+        a: 2,
+        exp: "CJI Mohammad Hidayatullah became the Acting President of India when both the President and Vice-President offices were vacant."
+    },
+    // 28 (a: 0)
+    {
+        qE: "If the offices of both the President and the Vice-President are vacant, and the Chief Justice of India is also absent, who acts as the President?",
+        qT: "குடியரசுத் தலைவர் மற்றும் துணைக் குடியரசுத் தலைவர் பதவிகள் காலியாக இருந்து, தலைமை நீதிபதியும் இல்லாத நிலையில் யார் குடியரசுத் தலைவராகச் செயல்படுவார்?",
+        oE: ["Senior-most Judge of the Supreme Court", "Speaker of the Lok Sabha", "Prime Minister of India", "Attorney-General of India"],
+        oT: ["உச்ச நீதிமன்றத்தின் மூத்த நீதிபதி", "மக்களவைத் தலைவர்", "இந்தியப் பிரதமர்", "இந்தியத் தலைமை வழக்கறிஞர்"],
+        a: 0,
+        exp: "The order of succession for vacancy is: Vice-President → Chief Justice of India → Senior-most Judge of the Supreme Court."
+    },
+
+    // Block 8 (2, 3, 0, 1)
+    // 29 (a: 2)
+    {
+        qE: "Which Article empowers the President to address and send messages to the Houses of Parliament?",
+        qT: "நாடாளுமன்ற அவைகளில் உரையாற்றவும் செய்திகளை அனுப்பவும் குடியரசுத் தலைவருக்கு அதிகாரம் அளிக்கும் பிரிவு எது?",
+        oE: ["Article 87", "Article 108", "Article 86", "Article 123"],
+        oT: ["பிரிவு 87", "பிரிவு 108", "பிரிவு 86", "பிரிவு 123"],
+        a: 2,
+        exp: "Article 86 empowers the President to address and send messages to the Houses of Parliament."
+    },
+    // 30 (a: 3)
+    {
+        qE: "Which Article empowers the President to promulgate ordinances when Parliament is not in session?",
+        qT: "நாடாளுமன்றம் கூட்டத்தொடரில் இல்லாதபோது அவசரச் சட்டங்களைப் பிறப்பிக்கக் குடியரசுத் தலைவருக்கு அதிகாரம் அளிக்கும் பிரிவு எது?",
+        oE: ["Article 108", "Article 110", "Article 111", "Article 123"],
+        oT: ["பிரிவு 108", "பிரிவு 110", "பிரிவு 111", "பிரிவு 123"],
+        a: 3,
+        exp: "Article 123 deals with the ordinance-making power of the President."
+    },
+    // 31 (a: 0)
+    {
+        qE: "Which Article empowers the President to summon a joint sitting of Lok Sabha and Rajya Sabha in case of a deadlock?",
+        qT: "முட்டுக்கட்டை ஏற்படும் நிலையில் மக்களவை மற்றும் மாநிலங்களவையின் கூட்டுக் கூட்டத்தைக் கூட்ட குடியரசுத் தலைவருக்கு அதிகாரம் அளிக்கும் பிரிவு எது?",
+        oE: ["Article 108", "Article 86", "Article 87", "Article 111"],
+        oT: ["பிரிவு 108", "பிரிவு 86", "பிரிவு 87", "பிரிவு 111"],
+        a: 0,
+        exp: "Article 108 empowers the President to summon a joint sitting of both Houses of Parliament."
+    },
+    // 32 (a: 1)
+    {
+        qE: "Which Article deals with the President's 'Special Address' to Parliament at the commencement of the first session after every general election?",
+        qT: "ஒவ்வொரு பொதுத் தேர்தலுக்குப் பிறகும் முதல் கூட்டத்தொடரின் தொடக்கத்தில் குடியரசுத் தலைவர் ஆற்றும் 'சிறப்பு உரை' பற்றிக் கூறும் பிரிவு எது?",
+        oE: ["Article 86", "Article 87", "Article 108", "Article 123"],
+        oT: ["பிரிவு 86", "பிரிவு 87", "பிரிவு 108", "பிரிவு 123"],
+        a: 1,
+        exp: "Article 87 deals with the Special Address by the President to Parliament."
+    },
+
+    // Block 9 (0, 3, 2, 1)
+    // 33 (a: 0)
+    {
+        qE: "How many members does the President of India nominate to the Rajya Sabha?",
+        qT: "இந்தியக் குடியரசுத் தலைவர் மாநிலங்களவைக்கு எத்தனை உறுப்பினர்களை நியமிக்கிறார்?",
+        oE: ["12 members", "2 members", "10 members", "14 members"],
+        oT: ["12 உறுப்பினர்கள்", "2 உறுப்பினர்கள்", "10 உறுப்பினர்கள்", "14 உறுப்பினர்கள்"],
+        a: 0,
+        exp: "The President nominates 12 members to the Rajya Sabha."
+    },
+    // 34 (a: 3)
+    {
+        qE: "Which Article deals with the Money Bill, for which the President's prior recommendation is mandatory before introduction?",
+        qT: "அறிமுகப்படுத்துவதற்கு முன்பு குடியரசுத் தலைவரின் முன் பரிந்துரை கட்டாயமாக உள்ள 'பண மசோதா' பற்றிக் கூறும் பிரிவு எது?",
+        oE: ["Article 108", "Article 111", "Article 267", "Article 110"],
+        oT: ["பிரிவு 108", "பிரிவு 111", "பிரிவு 267", "பிரிவு 110"],
+        a: 3,
+        exp: "Article 110 deals with the Money Bill, requiring the President's prior recommendation."
+    },
+    // 35 (a: 2)
+    {
+        qE: "Which Article deals with the Contingency Fund of India, which is placed under the control of the President?",
+        qT: "குடியரசுத் தலைவரின் கட்டுப்பாட்டில் உள்ள இந்திய எதிர்பாரா நிதி (Contingency Fund of India) பற்றிக் கூறும் பிரிவு எது?",
+        oE: ["Article 110", "Article 280", "Article 267", "Article 143"],
+        oT: ["பிரிவு 110", "பிரிவு 280", "பிரிவு 267", "பிரிவு 143"],
+        a: 2,
+        exp: "Article 267 places the Contingency Fund of India under the control of the President."
+    },
+    // 36 (a: 1)
+    {
+        qE: "Under which Article does the President constitute the Finance Commission every five years?",
+        qT: "ஒவ்வொரு ஐந்து ஆண்டுகளுக்கும் ஒருமுறை குடியரசுத் தலைவர் எந்தப் பிரிவின் கீழ் நிதி ஆணையத்தை அமைக்கிறார்?",
+        oE: ["Article 267", "Article 280", "Article 110", "Article 143"],
+        oT: ["பிரிவு 267", "பிரிவு 280", "பிரிவு 110", "பிரிவு 143"],
+        a: 1,
+        exp: "Under Article 280, the President constitutes the Finance Commission every five years."
+    },
+
+    // Block 10 (1, 2, 0, 3)
+    // 37 (a: 1)
+    {
+        qE: "Under which Article can the President seek advice from the Supreme Court, though such advice is not binding on the President?",
+        qT: "உச்ச நீதிமன்றத்திடம் ஆலோசனை கேட்கக் குடியரசுத் தலைவருக்கு அதிகாரம் அளிக்கும் பிரிவு எது (இந்த ஆலோசனை அவரைக் கட்டுப்படுத்தாது)?",
+        oE: ["Article 72", "Article 143", "Article 123", "Article 111"],
+        oT: ["பிரிவு 72", "பிரிவு 143", "பிரிவு 123", "பிரிவு 111"],
+        a: 1,
+        exp: "Under Article 143, the President can take advice from the Supreme Court, and the advice is not binding on him."
+    },
+    // 38 (a: 2)
+    {
+        qE: "Under which Article does the President of India exercise the Pardoning Power?",
+        qT: "இந்தியக் குடியரசுத் தலைவர் எந்தப் பிரிவின் கீழ் மன்னிப்பு வழங்கும் அதிகாரத்தைப் பயன்படுத்துகிறார்?",
+        oE: ["Article 61", "Article 71", "Article 72", "Article 143"],
+        oT: ["பிரிவு 61", "பிரிவு 71", "பிரிவு 72", "பிரிவு 143"],
+        a: 2,
+        exp: "Article 72 confers the pardoning power (Pardon, Commutation, Remission, Respite, Reprieve) on the President."
+    },
+    // 39 (a: 0)
+    {
+        qE: "Under the President's pardoning powers, which term means that both the conviction and the sentence are completely absolved?",
+        qT: "குடியரசுத் தலைவரின் மன்னிப்பு அதிகாரங்களில், குற்றத்தீர்ப்பு மற்றும் தண்டனை ஆகிய இரண்டிலிருந்தும் முழுமையாக விடுவிப்பதைக் குறிக்கும் சொல் எது?",
+        oE: ["Pardon", "Commutation", "Remission", "Reprieve"],
+        oT: ["முழு மன்னிப்பு (Pardon)", "தண்டனை மாற்றம்", "தண்டனைக் குறைப்பு", "தற்காலிக நிறுத்திவைப்பு"],
+        a: 0,
+        exp: "Pardon completely absolves both the conviction and the sentence of the convict."
+    },
+    // 40 (a: 3)
+    {
+        qE: "Which pardoning power allows the President to change the nature of the punishment of a convict?",
+        qT: "குற்றவாளியின் தண்டனையின் தன்மையை மாற்றக் குடியரசுத் தலைவருக்கு அதிகாரம் அளிக்கும் மன்னிப்பு வகை எது?",
+        oE: ["Remission", "Respite", "Reprieve", "Commutation"],
+        oT: ["தண்டனைக் குறைப்பு", "சிறப்புத் தண்டனைக் குறைப்பு", "தற்காலிக நிறுத்திவைப்பு", "தண்டனை மாற்றம் (Commutation)"],
+        a: 3,
+        exp: "Commutation changes the nature of the punishment (e.g., death sentence to rigorous imprisonment)."
+    },
+
+    // Block 11 (2, 0, 1, 3)
+    // 41 (a: 2)
+    {
+        qE: "Which pardoning power reduces the term (period) of imprisonment without changing its character?",
+        qT: "தண்டனையின் தன்மையை மாற்றாமல் சிறைத்தண்டனைக் காலத்தைக் குறைக்கும் மன்னிப்பு அதிகாரம் எது?",
+        oE: ["Pardon", "Commutation", "Remission", "Reprieve"],
+        oT: ["முழு மன்னிப்பு", "தண்டனை மாற்றம்", "தண்டனைக் குறைப்பு (Remission)", "தற்காலிக நிறுத்திவைப்பு"],
+        a: 2,
+        exp: "Remission reduces the term of imprisonment."
+    },
+    // 42 (a: 0)
+    {
+        qE: "Which pardoning power awards a lesser punishment than the original punishment by considering the special condition of a convict?",
+        qT: "குற்றவாளியின் சிறப்பு நிலையைக் கருத்தில் கொண்டு அசல் தண்டனையை விடக் குறைவான தண்டனையை வழங்கும் அதிகாரம் எது?",
+        oE: ["Respite", "Remission", "Commutation", "Reprieve"],
+        oT: ["சிறப்புத் தண்டனைக் குறைப்பு (Respite)", "தண்டனைக் குறைப்பு", "தண்டனை மாற்றம்", "தற்காலிக நிறுத்திவைப்பு"],
+        a: 0,
+        exp: "Respite awards a lesser punishment than the original punishment due to a special condition of the convict."
+    },
+    // 43 (a: 1)
+    {
+        qE: "Which pardoning power stays the execution of an awarded sentence for a temporary period?",
+        qT: "வழங்கப்பட்ட தண்டனையை நிறைவேற்றுவதைத் தற்காலிகமாக நிறுத்தி வைக்கும் மன்னிப்பு அதிகாரம் எது?",
+        oE: ["Respite", "Reprieve", "Pardon", "Commutation"],
+        oT: ["சிறப்புத் தண்டனைக் குறைப்பு", "தற்காலிக நிறுத்திவைப்பு (Reprieve)", "முழு மன்னிப்பு", "தண்டனை மாற்றம்"],
+        a: 1,
+        exp: "Reprieve stays the execution of an awarded sentence for a temporary period."
+    },
+    // 44 (a: 3)
+    {
+        qE: "Which Article deals with the Veto Power of the President of India?",
+        qT: "இந்தியக் குடியரசுத் தலைவரின் வீட்டோ (மறுப்பு) அதிகாரம் பற்றிக் கூறும் பிரிவு எது?",
+        oE: ["Article 108", "Article 110", "Article 123", "Article 111"],
+        oT: ["பிரிவு 108", "பிரிவு 110", "பிரிவு 123", "பிரிவு 111"],
+        a: 3,
+        exp: "Article 111 deals with the Veto Power of the President to withhold assent, return, or take no action on a bill."
+    },
+
+    // Block 12 (3, 0, 2, 1)
+    // 45 (a: 3)
+    {
+        qE: "Which type of Veto power is NOT available to the President of India, though it exists in the United States?",
+        qT: "அமெரிக்காவில் நடைமுறையில் உள்ள ஆனால் இந்தியக் குடியரசுத் தலைவருக்கு இல்லாத வீட்டோ அதிகாரம் எது?",
+        oE: ["Absolute Veto", "Suspensive Veto", "Pocket Veto", "Qualified Veto"],
+        oT: ["முழுமையான வீட்டோ", "தற்காலிக வீட்டோ", "பாக்கெட் வீட்டோ", "தகுதிவாய்ந்த வீட்டோ (Qualified Veto)"],
+        a: 3,
+        exp: "Qualified Veto (overridden by a higher majority) exists in the US, not in India."
+    },
+    // 46 (a: 0)
+    {
+        qE: "What is the Veto power in which the President withholds assent to a Bill passed by the legislature called?",
+        qT: "நாடாளுமன்றம் நிறைவேற்றிய மசோதாவிற்கு ஒப்புதல் அளிக்காமல் நிறுத்தி வைக்கும் குடியரசுத் தலைவரின் வீட்டோ அதிகாரம் எது?",
+        oE: ["Absolute Veto", "Suspensive Veto", "Pocket Veto", "Qualified Veto"],
+        oT: ["முழுமையான வீட்டோ", "தற்காலிக வீட்டோ", "பாக்கெட் வீட்டோ", "தகுதிவாய்ந்த வீட்டோ"],
+        a: 0,
+        exp: "Absolute Veto means withholding assent to the Bill passed by the legislature."
+    },
+    // 47 (a: 2)
+    {
+        qE: "Which Veto power can be overridden by the legislature with an ordinary majority?",
+        qT: "சட்டமன்றத்தால் சாதாரணப் பெரும்பான்மையுடன் முறியடிக்கப்படக்கூடிய வீட்டோ அதிகாரம் எது?",
+        oE: ["Absolute Veto", "Pocket Veto", "Suspensive Veto", "Qualified Veto"],
+        oT: ["முழுமையான வீட்டோ", "பாக்கெட் வீட்டோ", "தற்காலிக வீட்டோ (Suspensive Veto)", "தகுதிவாய்ந்த வீட்டோ"],
+        a: 2,
+        exp: "Suspensive Veto can be overridden by the legislature with an ordinary majority."
+    },
+    // 48 (a: 1)
+    {
+        qE: "What is the Veto power in which the President takes no action on a Bill passed by the legislature called?",
+        qT: "நாடாளுமன்றம் நிறைவேற்றிய மசோதாவின் மீது எவ்வித நடவடிக்கையும் எடுக்காமல் வைத்திருக்கும் வீட்டோ அதிகாரம் எது?",
+        oE: ["Absolute Veto", "Pocket Veto", "Suspensive Veto", "Qualified Veto"],
+        oT: ["முழுமையான வீட்டோ", "பாக்கெட் வீட்டோ", "தற்காலிக வீட்டோ", "தகுதிவாய்ந்த வீட்டோ"],
+        a: 1,
+        exp: "Pocket Veto refers to taking no action on the Bill passed by the legislature."
+    },
+
+    // Block 13 (0, 1, 3, 2)
+    // 49 (a: 0)
+    {
+        qE: "How many proposers and seconders are required to subscribe to the nomination of a candidate for the office of the President of India?",
+        qT: "இந்தியக் குடியரசுத் தலைவர் தேர்தலில் போட்டியிடும் வேட்பாளரின் வேட்புமனுவை எத்தனை முன்மொழிபவர்கள் மற்றும் வழிமொழிபவர்கள் ஆதரிக்க வேண்டும்?",
+        oE: ["50 proposers and 50 seconders", "20 proposers and 20 seconders", "35 proposers and 35 seconders", "100 proposers and 100 seconders"],
+        oT: ["50 முன்மொழிபவர்கள் மற்றும் 50 வழிமொழிபவர்கள்", "20 முன்மொழிபவர்கள் மற்றும் 20 வழிமொழிபவர்கள்", "35 முன்மொழிபவர்கள் மற்றும் 35 வழிமொழிபவர்கள்", "100 முன்மொழிபவர்கள் மற்றும் 100 வழிமொழிபவர்கள்"],
+        a: 0,
+        exp: "For the President, 50 proposers and 50 seconders are required (compared to 20 proposers and 20 seconders for the Vice-President)."
+    },
+    // 50 (a: 1)
+    {
+        qE: "Who appoints the Chief of the Army, Chief of the Navy, and Chief of the Air Force?",
+        qT: "ராணுவத் தளபதி, கடற்படைத் தளபதி மற்றும் விமானப்படைத் தளபதி ஆகியோரை நியமிப்பவர் யார்?",
+        oE: ["Prime Minister", "President of India", "Defence Minister", "Vice-President"],
+        oT: ["பிரதமர்", "இந்தியக் குடியரசுத் தலைவர்", "பாதுகாப்பு அமைச்சர்", "துணைக் குடியரசுத் தலைவர்"],
+        a: 1,
+        exp: "As Commander of the defence forces of India, the President appoints the Chiefs of the Army, Navy, and Air Force."
+    },
+    // 51 (a: 3)
+    {
+        qE: "Which of the following is a Diplomatic Power of the President of India?",
+        qT: "பின்வருவனவற்றில் இந்தியக் குடியரசுத் தலைவரின் தூதரக அதிகாரம் (Diplomatic Power) எது?",
+        oE: ["Constituting the Finance Commission", "Promulgating ordinances", "Appointing the UPSC Chairman", "Sending and receiving ambassadors and making treaties"],
+        oT: ["நிதி ஆணையத்தை அமைத்தல்", "அவசரச் சட்டங்களைப் பிறப்பித்தல்", "யுபிஎஸ்சி தலைவரை நியமித்தல்", "தூதர்களை அனுப்புதல், வரவேற்றல் மற்றும் ஒப்பந்தங்கள் செய்தல்"],
+        a: 3,
+        exp: "Sending and receiving ambassadors/diplomatic representatives and making treaties with other countries are Diplomatic Powers of the President."
+    },
+    // 52 (a: 2)
+    {
+        qE: "Which of the following is a Financial Power of the President of India?",
+        qT: "பின்வருவனவற்றில் இந்தியக் குடியரசுத் தலைவரின் நிதி அதிகாரம் (Financial Power) எது?",
+        oE: ["Summoning a joint sitting of Parliament", "Granting pardons under Article 72", "Causing the Union Budget to be laid before Parliament", "Appointing the Chief Election Commissioner"],
+        oT: ["நாடாளுமன்றக் கூட்டுக் கூட்டத்தைக் கூட்டுதல்", "பிரிவு 72-இன் கீழ் மன்னிப்பு வழங்குதல்", "மத்திய பட்ஜெட்டை நாடாளுமன்றத்தில் தாக்கல் செய்யச் செய்தல்", "தலைமைத் தேர்தல் ஆணையரை நியமித்தல்"],
+        a: 2,
+        exp: "Causing the Union Budget to be laid before Parliament, recommending Money Bills and demands for grants, controlling the Contingency Fund, and constituting the Finance Commission are Financial Powers."
+    },
+
+    // Block 14 (1, 3, 2, 0)
+    // 53 (a: 1)
+    {
+        qE: "Under which Article can the President impose President's Rule in a state?",
+        qT: "எந்தப் பிரிவுகளின் கீழ் குடியரசுத் தலைவர் ஒரு மாநிலத்தில் குடியரசுத் தலைவர் ஆட்சியை அமல்படுத்த முடியும்?",
+        oE: ["Article 352", "Articles 356 and 365", "Article 360", "Article 123"],
+        oT: ["பிரிவு 352", "பிரிவுகள் 356 மற்றும் 365", "பிரிவு 360", "பிரிவு 123"],
+        a: 1,
+        exp: "The President deals with National Emergency (Art. 352), President's Rule (Art. 356 & 365), and Financial Emergency (Art. 360)."
+    },
+    // 54 (a: 3)
+    {
+        qE: "Who appoints the administrators of Union Territories and the Inter-State Council?",
+        qT: "யூனியன் பிரதேசங்களின் நிர்வாகிகள் மற்றும் மாநிலங்களுக்கு இடையிலான கவுன்சிலை நியமிப்பவர் யார்?",
+        oE: ["Prime Minister", "Home Minister", "Chief Justice of India", "President of India"],
+        oT: ["பிரதமர்", "உள்துறை அமைச்சர்", "இந்தியத் தலைமை நீதிபதி", "இந்தியக் குடியரசுத் தலைவர்"],
+        a: 3,
+        exp: "Under Executive Powers, the President appoints the Inter-State Council, UT administrators, PM, CAG, CEC, UPSC Chairman, Governors, and National Commissions for SCs, STs, and OBCs."
+    },
+    // 55 (a: 2)
+    {
+        qE: "During an impeachment inquiry by the second House of Parliament, what right does the President have?",
+        qT: "நாடாளுமன்றத்தின் இரண்டாவது அவை நடத்தும் பதவி நீக்க விசாரணையின் போது குடியரசுத் தலைவருக்கு உள்ள உரிமை என்ன?",
+        oE: ["He can dissolve the investigating House", "He can veto the impeachment resolution", "He can appear with a lawyer and defend the charges", "He can dismiss the judicial committee"],
+        oT: ["விசாரணை நடத்தும் அவையைக் கலைக்கலாம்", "பதவி நீக்கத் தீர்மானத்தை வீட்டோ செய்யலாம்", "வழக்கறிஞருடன் ஆஜராகி குற்றச்சாட்டுகளுக்குத் தன்னைப் பாதுகாத்துக்கொள்ளலாம்", "நீதித்துறைக் குழுவை நீக்கலாம்"],
+        a: 2,
+        exp: "During the inquiry, the President can appear with a lawyer and defend the charges."
+    },
+    // 56 (a: 0)
+    {
+        qE: "Who is considered the First Citizen of India, Head of the State, and Chief Commander of the Armed Forces?",
+        qT: "இந்தியாவின் முதல் குடிமகன், நாட்டின் தலைவர் மற்றும் முப்படைகளின் தலைமைத் தளபதி என்று அழைக்கப்படுபவர் யார்?",
+        oE: ["President of India", "Prime Minister of India", "Vice-President of India", "Chief of Defence Staff"],
+        oT: ["இந்தியக் குடியரசுத் தலைவர்", "இந்தியப் பிரதமர்", "இந்தியத் துணைக் குடியரசுத் தலைவர்", "முப்படைத் தளபதி"],
+        a: 0,
+        exp: "The President is the First Citizen of India, Head of the State, and Chief Commander of the Armed Forces."
+    },
+
+    // Block 15 (2, 1, 0, 3)
+    // 57 (a: 2)
+    {
+        qE: "Under Article 56, what is the standard term of office of the President of India?",
+        qT: "பிரிவு 56-இன் கீழ் இந்தியக் குடியரசுத் தலைவரின் வழக்கமான பதவிக்காலம் எவ்வளவு?",
+        oE: ["4 years", "6 years", "5 years", "7 years"],
+        oT: ["4 ஆண்டுகள்", "6 ஆண்டுகள்", "5 ஆண்டுகள்", "7 ஆண்டுகள்"],
+        a: 2,
+        exp: "The President holds office for a term of 5 years from entering office, and can continue until the successor enters office."
+    },
+    // 58 (a: 1)
+    {
+        qE: "Which House of Parliament can be dissolved by the President of India under his Legislative Powers?",
+        qT: "தனது சட்டமன்ற அதிகாரங்களின் கீழ் இந்தியக் குடியரசுத் தலைவர் நாடாளுமன்றத்தின் எந்த அவையைக் கலைக்க முடியும்?",
+        oE: ["Rajya Sabha", "Lok Sabha", "Both Houses", "State Legislative Council"],
+        oT: ["மாநிலங்களவை", "மக்களவை", "இரு அவைகளும்", "மாநில சட்ட மேலவை"],
+        a: 1,
+        exp: "The President summons or prorogues Parliament and can dissolve the Lok Sabha."
+    },
+    // 59 (a: 0)
+    {
+        qE: "Whose prior recommendation is a pre-requisite to make a 'demand for grants' in Parliament?",
+        qT: "நாடாளுமன்றத்தில் 'மானியக் கோரிக்கை' முன்வைக்க யாருடைய முன் பரிந்துரை அவசியம்?",
+        oE: ["President of India", "Finance Minister", "Speaker of Lok Sabha", "CAG of India"],
+        oT: ["இந்தியக் குடியரசுத் தலைவர்", "நிதி அமைச்சர்", "மக்களவைத் தலைவர்", "இந்தியத் தலைமைத் தணிக்கையாளர்"],
+        a: 0,
+        exp: "Under Financial Powers, the President's recommendation is a pre-requisite to make a demand for grants."
+    },
+    // 60 (a: 3)
+    {
+        qE: "Why is India called a 'Republic' according to the opening note on the President?",
+        qT: "குடியரசுத் தலைவர் குறித்த தொடக்கக் குறிப்பின்படி இந்தியா ஏன் 'குடியரசு' என்று அழைக்கப்படுகிறது?",
+        oE: ["Because it has a written constitution", "Because it has a Parliament", "Because it has a Supreme Court", "Because the President is elected"],
+        oT: ["எழுதப்பட்ட அரசியலமைப்பு உள்ளதால்", "நாடாளுமன்றம் உள்ளதால்", "உச்ச நீதிமன்றம் உள்ளதால்", "குடியரசுத் தலைவர் தேர்ந்தெடுக்கப்படுவதால்"],
+        a: 3,
+        exp: "India is a republic because the head of the state (the President) is elected."
+    },
+
+    // ================= 20 VICE-PRESIDENT STANDARD MCQS (Q61 - Q80) =================
+    // Block 16 (3, 2, 1, 0)
+    // 61 (a: 3)
+    {
+        qE: "Which Articles in Part V of the Indian Constitution cover Chapter 8, 'The Vice-President'?",
+        qT: "இந்திய அரசியலமைப்பின் பகுதி V-இல் எந்தப் பிரிவுகள் 'துணைக் குடியரசுத் தலைவர்' அத்தியாயத்தை உள்ளடக்கியுள்ளன?",
+        oE: ["Articles 52 to 62", "Articles 72 to 80", "Articles 79 to 89", "Articles 63 to 71"],
+        oT: ["பிரிவுகள் 52 முதல் 62 வரை", "பிரிவுகள் 72 முதல் 80 வரை", "பிரிவுகள் 79 முதல் 89 வரை", "பிரிவுகள் 63 முதல் 71 வரை"],
+        a: 3,
+        exp: "Articles 63 to 71 in Part V deal with the Vice-President of India."
+    },
+    // 62 (a: 2)
+    {
+        qE: "From which country's constitution was the post of Vice-President of India borrowed?",
+        qT: "இந்தியத் துணைக் குடியரசுத் தலைவர் பதவி எந்த நாட்டின் அரசியலமைப்பிலிருந்து பெறப்பட்டது?",
+        oE: ["Irish Constitution", "British Constitution", "USA Constitution", "Canadian Constitution"],
+        oT: ["அயர்லாந்து அரசியலமைப்பு", "பிரிட்டிஷ் அரசியலமைப்பு", "அமெரிக்க அரசியலமைப்பு", "கனடா அரசியலமைப்பு"],
+        a: 2,
+        exp: "The post of Vice-President is borrowed from the USA Constitution."
+    },
+    // 63 (a: 1)
+    {
+        qE: "Who were the first and second Vice-Presidents of India respectively?",
+        qT: "இந்தியாவின் முதல் மற்றும் இரண்டாவது துணைக் குடியரசுத் தலைவர்கள் முறையே யார்?",
+        oE: ["Rajendra Prasad and S. Radhakrishnan", "Dr. S. Radhakrishnan and Zakir Hussain", "Zakir Hussain and V. V. Giri", "Dr. S. Radhakrishnan and Mohammad Hamid Ansari"],
+        oT: ["ராஜேந்திர பிரசாத் மற்றும் எஸ். ராதாகிருஷ்ணன்", "டாக்டர் எஸ். ராதாகிருஷ்ணன் மற்றும் ஜாகிர் உசேன்", "ஜாகிர் உசேன் மற்றும் வி. வி. கிரி", "டாக்டர் எஸ். ராதாகிருஷ்ணன் மற்றும் முகமது ஹமீத் அன்சாரி"],
+        a: 1,
+        exp: "Dr. S. Radhakrishnan was the first VP of India, and Zakir Hussain was the second VP of India."
+    },
+    // 64 (a: 0)
+    {
+        qE: "Which two Vice-Presidents of India are the only ones elected for two consecutive terms?",
+        qT: "தொடர்ந்து இரு முறை தேர்ந்தெடுக்கப்பட்ட இந்தியாவின் ஒரே இரு துணைக் குடியரசுத் தலைவர்கள் யார்?",
+        oE: ["Dr. S. Radhakrishnan and Mohammad Hamid Ansari", "Zakir Hussain and Krishna Kant", "Dr. S. Radhakrishnan and Zakir Hussain", "V. V. Giri and Mohammad Hamid Ansari"],
+        oT: ["டாக்டர் எஸ். ராதாகிருஷ்ணன் மற்றும் முகமது ஹமீத் அன்சாரி", "ஜாகிர் உசேன் மற்றும் கிருஷ்ண காந்த்", "டாக்டர் எஸ். ராதாகிருஷ்ணன் மற்றும் ஜாகிர் உசேன்", "வி. வி. கிரி மற்றும் முகமது ஹமீத் அன்சாரி"],
+        a: 0,
+        exp: "Dr. S. Radhakrishnan and Mohammad Hamid Ansari are the only VPs elected for two consecutive terms."
+    },
+
+    // Block 17 (0, 2, 3, 1)
+    // 65 (a: 0)
+    {
+        qE: "Who was the first Vice-President of India to die in office?",
+        qT: "பதவியில் இருக்கும்போதே காலமான இந்தியாவின் முதல் துணைக் குடியரசுத் தலைவர் யார்?",
+        oE: ["Krishna Kant", "Zakir Hussain", "V. V. Giri", "Mohammad Hamid Ansari"],
+        oT: ["கிருஷ்ண காந்த்", "ஜாகிர் உசேன்", "வி. வி. கிரி", "முகமது ஹமீத் அன்சாரி"],
+        a: 0,
+        exp: "Krishna Kant was the first Vice-President of India to die in office."
+    },
+    // 66 (a: 2)
+    {
+        qE: "What are the monthly salary and pension of the Vice-President of India (drawn as Chairman of Rajya Sabha) respectively?",
+        qT: "இந்தியத் துணைக் குடியரசுத் தலைவரின் மாதாந்திர ஊதியம் மற்றும் ஓய்வூதியம் முறையே எவ்வளவு?",
+        oE: ["₹5 lakhs and ₹2.5 lakhs", "₹3 lakhs and ₹1.5 lakhs", "₹4 lakhs and ₹2 lakhs", "₹4.5 lakhs and ₹2.25 lakhs"],
+        oT: ["₹5 லட்சம் மற்றும் ₹2.5 லட்சம்", "₹3 லட்சம் மற்றும் ₹1.5 லட்சம்", "₹4 லட்சம் மற்றும் ₹2 லட்சம்", "₹4.5 லட்சம் மற்றும் ₹2.25 லட்சம்"],
+        a: 2,
+        exp: "The Vice-President gets a salary of ₹4 lakhs (as Chairman of Rajya Sabha) and a pension of ₹2 lakhs."
+    },
+    // 67 (a: 3)
+    {
+        qE: "Which Article deals with the election of the Vice-President by an Electoral College?",
+        qT: "வாக்காளர் குழுமத்தால் துணைக் குடியரசுத் தலைவர் தேர்ந்தெடுக்கப்படுவது பற்றிக் கூறும் பிரிவு எது?",
+        oE: ["Article 63", "Article 64", "Article 65", "Article 66"],
+        oT: ["பிரிவு 63", "பிரிவு 64", "பிரிவு 65", "பிரிவு 66"],
+        a: 3,
+        exp: "Article 66 deals with the indirect election of the Vice-President by an electoral college."
+    },
+    // 68 (a: 1)
+    {
+        qE: "Who participates in the Electoral College for the election of the Vice-President of India?",
+        qT: "இந்தியத் துணைக் குடியரசுத் தலைவர் தேர்தலுக்கான வாக்காளர் குழுமத்தில் யார் பங்கேற்கின்றனர்?",
+        oE: ["Only elected members of Parliament and State Legislative Assemblies", "Both elected and nominated members of both Houses of Parliament", "Only elected members of Rajya Sabha", "Elected members of Parliament, SLAs, and SLCs"],
+        oT: ["நாடாளுமன்றம் மற்றும் மாநில சட்டமன்றங்களின் தேர்ந்தெடுக்கப்பட்ட உறுப்பினர்கள் மட்டும்", "நாடாளுமன்றத்தின் இரு அவைகளின் தேர்ந்தெடுக்கப்பட்ட மற்றும் நியமன உறுப்பினர்கள்", "மாநிலங்களவையின் தேர்ந்தெடுக்கப்பட்ட உறுப்பினர்கள் மட்டும்", "நாடாளுமன்றம், மாநில சட்டமன்றம் மற்றும் மேலவை உறுப்பினர்கள்"],
+        a: 1,
+        exp: "Both elected and nominated members of both Houses of Parliament participate; no SLA or SLC members participate."
+    },
+
+    // Block 18 (1, 0, 2, 3)
+    // 69 (a: 1)
+    {
+        qE: "How many proposers and seconders must subscribe to the nomination of a candidate for the Vice-President's election?",
+        qT: "துணைக் குடியரசுத் தலைவர் தேர்தலில் போட்டியிடும் வேட்பாளரின் வேட்புமனுவை எத்தனை முன்மொழிபவர்கள் மற்றும் வழிமொழிபவர்கள் ஆதரிக்க வேண்டும்?",
+        oE: ["50 proposers and 50 seconders", "20 proposers and 20 seconders", "10 proposers and 10 seconders", "30 proposers and 30 seconders"],
+        oT: ["50 முன்மொழிபவர்கள் மற்றும் 50 வழிமொழிபவர்கள்", "20 முன்மொழிபவர்கள் மற்றும் 20 வழிமொழிபவர்கள்", "10 முன்மொழிபவர்கள் மற்றும் 10 வழிமொழிபவர்கள்", "30 முன்மொழிபவர்கள் மற்றும் 30 வழிமொழிபவர்கள்"],
+        a: 1,
+        exp: "A Vice-Presidential candidate requires at least 20 proposers and 20 seconders."
+    },
+    // 70 (a: 0)
+    {
+        qE: "In whose presence does the Vice-President of India take the oath of office?",
+        qT: "இந்தியத் துணைக் குடியரசுத் தலைவர் யாருடைய முன்னிலையில் பதவிப் பிரமாணம் எடுத்துக்கொள்கிறார்?",
+        oE: ["President of India", "Chief Justice of India", "Prime Minister of India", "Speaker of Lok Sabha"],
+        oT: ["இந்தியக் குடியரசுத் தலைவர்", "இந்தியத் தலைமை நீதிபதி", "இந்தியப் பிரதமர்", "மக்களவைத் தலைவர்"],
+        a: 0,
+        exp: "The Vice-President takes the oath in front of the President (while the President takes the oath in front of the CJI)."
+    },
+    // 71 (a: 2)
+    {
+        qE: "To be eligible for election as Vice-President, a candidate must be qualified to be elected as a member of which House?",
+        qT: "துணைக் குடியரசுத் தலைவர் தேர்தலுக்குத் தகுதி பெற, ஒரு வேட்பாளர் எந்த அவையின் உறுப்பினராகத் தேர்ந்தெடுக்கப்படும் தகுதியைப் பெற்றிருக்க வேண்டும்?",
+        oE: ["Lok Sabha", "State Legislative Assembly", "Rajya Sabha", "Either House of Parliament"],
+        oT: ["மக்களவை", "மாநில சட்டமன்றம்", "மாநிலங்களவை", "நாடாளுமன்றத்தின் எந்த அவையும்"],
+        a: 2,
+        exp: "A Vice-Presidential candidate must be eligible to be elected as a member of the Rajya Sabha."
+    },
+    // 72 (a: 3)
+    {
+        qE: "Which Article specifies the 5-year term and eligibility for re-election of the Vice-President?",
+        qT: "துணைக் குடியரசுத் தலைவரின் 5 ஆண்டு பதவிக்காலம் மற்றும் மறுதேர்தல் தகுதியைக் கூறும் பிரிவு எது?",
+        oE: ["Article 63", "Article 64", "Article 66", "Article 67"],
+        oT: ["பிரிவு 63", "பிரிவு 64", "பிரிவு 66", "பிரிவு 67"],
+        a: 3,
+        exp: "Article 67 deals with the 5-year term and re-election eligibility of the Vice-President."
+    },
+
+    // Block 19 (3, 1, 0, 2)
+    // 73 (a: 3)
+    {
+        qE: "How can the Vice-President of India be removed from office?",
+        qT: "இந்தியத் துணைக் குடியரசுத் தலைவரை எவ்வாறு பதவி நீக்கம் செய்ய முடியும்?",
+        oE: ["By impeachment with 2/3rd majority of total membership", "By a simple majority of Lok Sabha only", "By order of the Supreme Court", "By an Effective Majority of Rajya Sabha agreed to by a Simple Majority of Lok Sabha"],
+        oT: ["மொத்த உறுப்பினர்களில் 2/3 பங்கு பெரும்பான்மையுடன் பதவி நீக்கம் மூலம்", "மக்களவையின் சாதாரணப் பெரும்பான்மையால் மட்டும்", "உச்ச நீதிமன்ற உத்தரவின் மூலம்", "மாநிலங்களவையின் செயல்திறன் பெரும்பான்மையுடன் மக்களவையின் சாதாரணப் பெரும்பான்மை ஒப்புதலால்"],
+        a: 3,
+        exp: "There is no formal impeachment for the VP; he is removed by an Effective Majority of Rajya Sabha agreed to by a Simple Majority of Lok Sabha."
+    },
+    // 74 (a: 1)
+    {
+        qE: "Which Article states that the Vice-President shall be the ex-officio Chairman of the Rajya Sabha?",
+        qT: "துணைக் குடியரசுத் தலைவர் மாநிலங்களவையின் அலுவல் வழித் தலைவராக இருப்பார் என்று கூறும் பிரிவு எது?",
+        oE: ["Article 63", "Article 64", "Article 65", "Article 70"],
+        oT: ["பிரிவு 63", "பிரிவு 64", "பிரிவு 65", "பிரிவு 70"],
+        a: 1,
+        exp: "Article 64 states that the Vice-President shall be the ex-officio Chairman of the Rajya Sabha."
+    },
+    // 75 (a: 0)
+    {
+        qE: "Under which Article does the Vice-President act as President when a vacancy arises in the Presidential office due to resignation, removal, or death?",
+        qT: "ராஜினாமா, பதவி நீக்கம் அல்லது இறப்பு காரணமாகக் குடியரசுத் தலைவர் பதவி காலியாகும்போது துணைக் குடியரசுத் தலைவர் குடியரசுத் தலைவராகச் செயல்படுவதைக் கூறும் பிரிவு எது?",
+        oE: ["Article 65", "Article 64", "Article 66", "Article 71"],
+        oT: ["பிரிவு 65", "பிரிவு 64", "பிரிவு 66", "பிரிவு 71"],
+        a: 0,
+        exp: "Article 65 empowers the Vice-President to act as President for a maximum period of 6 months."
+    },
+    // 76 (a: 2)
+    {
+        qE: "Which Article deals with the 'Discharge of President's functions in other contingencies'?",
+        qT: "'பிற எதிர்பாராத சூழ்நிலைகளில் குடியரசுத் தலைவரின் பணிகளை நிறைவேற்றுதல்' பற்றிக் கூறும் பிரிவு எது?",
+        oE: ["Article 63", "Article 65", "Article 70", "Article 89"],
+        oT: ["பிரிவு 63", "பிரிவு 65", "பிரிவு 70", "பிரிவு 89"],
+        a: 2,
+        exp: "Article 70 deals with the discharge of the President's functions in other contingencies."
+    },
+
+    // Block 20 (2, 3, 1, 0)
+    // 77 (a: 2)
+    {
+        qE: "Under Article 71, where can matters or disputes relating to the election of the President or Vice-President be challenged?",
+        qT: "பிரிவு 71-இன் கீழ் குடியரசுத் தலைவர் அல்லது துணைக் குடியரசுத் தலைவர் தேர்தல் தொடர்பான வழக்குகளை எங்கு மட்டுமே தொடர முடியும்?",
+        oE: ["Election Commission of India", "High Court of Delhi", "Supreme Court of India", "Parliament of India"],
+        oT: ["இந்தியத் தேர்தல் ஆணையம்", "டெல்லி உயர் நீதிமன்றம்", "இந்திய உச்ச நீதிமன்றம்", "இந்திய நாடாளுமன்றம்"],
+        a: 2,
+        exp: "Under Article 71, matters relating to the election of the President or Vice-President can only be challenged in the Supreme Court."
+    },
+    // 78 (a: 3)
+    {
+        qE: "Which Article deals with the Chairman (Vice-President of India) and the Deputy Chairman of the Rajya Sabha?",
+        qT: "மாநிலங்களவையின் தலைவர் (இந்தியத் துணைக் குடியரசுத் தலைவர்) மற்றும் துணைத் தலைவர் பற்றிக் கூறும் பிரிவு எது?",
+        oE: ["Article 63", "Article 67", "Article 71", "Article 89"],
+        oT: ["பிரிவு 63", "பிரிவு 67", "பிரிவு 71", "பிரிவு 89"],
+        a: 3,
+        exp: "Article 89 deals with the Chairman and Deputy Chairman of the Rajya Sabha."
+    },
+    // 79 (a: 1)
+    {
+        qE: "If both the Chairman (Vice-President) and the Deputy Chairman of the Rajya Sabha are absent, who presides over the Rajya Sabha?",
+        qT: "மாநிலங்களவையின் தலைவர் மற்றும் துணைத் தலைவர் இருவரும் இல்லாதபோது மாநிலங்களவைக்கு யார் தலைமை தாங்குவார்?",
+        oE: ["Speaker of Lok Sabha", "Senior-most member of Rajya Sabha", "Chief Justice of India", "Prime Minister"],
+        oT: ["மக்களவைத் தலைவர்", "மாநிலங்களவையின் மூத்த உறுப்பினர்", "இந்தியத் தலைமை நீதிபதி", "பிரதமர்"],
+        a: 1,
+        exp: "If both the Chairman and Deputy Chairman are absent, the senior-most member of the Rajya Sabha works in place of the VP as Chairman."
+    },
+    // 80 (a: 0)
+    {
+        qE: "For what maximum period can the Vice-President act as the President of India?",
+        qT: "துணைக் குடியரசுத் தலைவர் அதிகபட்சமாக எவ்வளவு காலம் இந்தியக் குடியரசுத் தலைவராகச் செயல்பட முடியும்?",
+        oE: ["6 months", "1 year", "3 months", "5 years"],
+        oT: ["6 மாதங்கள்", "1 ஆண்டு", "3 மாதங்கள்", "5 ஆண்டுகள்"],
+        a: 0,
+        exp: "The Vice-President can act as President for a maximum period of six months, during which he does not perform the functions of RS Chairman."
+    },
+
+    // ================= 20 STATEMENT-BASED QUESTIONS (Q81 - Q100) =================
+    // Block 21 (0, 1, 2, 3) - President (4)
+    // 81 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. Nominated members of Parliament cannot participate in the election of the President of India.\n2. Elected members of State Legislative Councils participate in the election of the President of India.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. நாடாளுமன்றத்தின் நியமன உறுப்பினர்கள் இந்தியக் குடியரசுத் தலைவர் தேர்தலில் பங்கேற்க முடியாது.\n2. மாநில சட்ட மேலவைகளின் தேர்ந்தெடுக்கப்பட்ட உறுப்பினர்கள் இந்தியக் குடியரசுத் தலைவர் தேர்தலில் பங்கேற்கின்றனர்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because only elected members of Parliament and State Legislative Assemblies (plus Delhi & Puducherry) participate."
+    },
+    // 82 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. The President of India can hold office for a maximum of two terms only.\n2. The President can continue to hold office even after the expiration of his 5-year tenure until his successor enters office.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. இந்தியக் குடியரசுத் தலைவர் அதிகபட்சமாக இரண்டு முறை மட்டுமே பதவி வகிக்க முடியும்.\n2. 5 ஆண்டு பதவிக்காலம் முடிந்த பிறகும், அடுத்தவர் பதவியேற்கும் வரை குடியரசுத் தலைவர் தொடர்ந்து பதவியில் இருக்கலாம்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because under Article 57, the President is eligible for re-election any number of times. Statement 2 is correct."
+    },
+    // 83 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. Either House of Parliament can initiate the impeachment process against the President.\n2. The impeachment resolution lapses if the President is found not guilty of the charges.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. நாடாளுமன்றத்தின் எந்த அவையும் குடியரசுத் தலைவருக்கு எதிரான பதவி நீக்க நடைமுறையைத் தொடங்கலாம்.\n2. குற்றச்சாட்டுகளில் குடியரசுத் தலைவர் குற்றமற்றவர் எனக் கண்டறியப்பட்டால் பதவி நீக்கத் தீர்மானம் காலாவதியாகிவிடும்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 84 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. The advice given by the Supreme Court to the President under Article 143 is legally binding on the President.\n2. The President of India exercises Qualified Veto power under Article 111.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. பிரிவு 143-இன் கீழ் உச்ச நீதிமன்றம் குடியரசுத் தலைவருக்கு வழங்கும் ஆலோசனை அவரைச் சட்டப்பூர்வமாகக் கட்டுப்படுத்தும்.\n2. இந்தியக் குடியரசுத் தலைவர் பிரிவு 111-இன் கீழ் தகுதிவாய்ந்த வீட்டோ அதிகாரத்தைப் பயன்படுத்துகிறார்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect. SC advice under Article 143 is not binding, and Qualified Veto does not exist in India."
+    },
+
+    // Block 22 (2, 0, 3, 1) - President (4)
+    // 85 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. The President of India is an integral part of the Parliament of India.\n2. The President's prior recommendation is mandatory to introduce a Money Bill under Article 110.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. இந்தியக் குடியரசுத் தலைவர் இந்திய நாடாளுமன்றத்தின் ஒருங்கிணைந்த பகுதியாவார்.\n2. பிரிவு 110-இன் கீழ் பண மசோதாவை அறிமுகப்படுத்தக் குடியரசுத் தலைவரின் முன் பரிந்துரை கட்டாயமாகும்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 86 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. Under Article 59, the President should not be a member of either House of Parliament or any State Legislature.\n2. Under Article 59, the President is allowed to hold an office of profit under a State Government.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. பிரிவு 59-இன் கீழ் குடியரசுத் தலைவர் நாடாளுமன்றத்தின் எந்த அவையிலோ அல்லது மாநில சட்டமன்றத்திலோ உறுப்பினராக இருக்கக் கூடாது.\n2. பிரிவு 59-இன் கீழ் குடியரசுத் தலைவர் மாநில அரசின் கீழ் ஆதாயம் தரும் பதவியை வகிக்க அனுமதிக்கப்படுகிறார்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because the President must not hold any office of profit."
+    },
+    // 87 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. Commutation reduces the term of imprisonment without changing its nature.\n2. Remission changes the nature of the punishment of a convict.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. தண்டனை மாற்றம் (Commutation) என்பது தண்டனையின் தன்மையை மாற்றாமல் சிறைக்காலத்தைக் குறைப்பதாகும்.\n2. தண்டனைக் குறைப்பு (Remission) என்பது தண்டனையின் தன்மையை மாற்றுவதாகும்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect because Commutation and Remission are swapped."
+    },
+    // 88 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. Article 123 deals with the Joint Sitting of Parliament.\n2. Article 108 deals with the Joint Sitting of Lok Sabha and Rajya Sabha.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. பிரிவு 123 நாடாளுமன்றத்தின் கூட்டுக் கூட்டம் பற்றிக் கூறுகிறது.\n2. பிரிவு 108 மக்களவை மற்றும் மாநிலங்களவையின் கூட்டுக் கூட்டம் பற்றிக் கூறுகிறது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect (Article 123 is ordinances). Statement 2 is correct."
+    },
+
+    // Block 23 (1, 3, 0, 2) - President (4)
+    // 89 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. An election to fill a regular Presidential vacancy should be held six months after the expiration of the term.\n2. An election to fill a regular Presidential vacancy should be held before the expiration of the term.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. குடியரசுத் தலைவரின் பதவிக்காலம் முடிந்து ஆறு மாதங்களுக்குப் பிறகு வழக்கமான தேர்தல் நடத்தப்பட வேண்டும்.\n2. குடியரசுத் தலைவரின் பதவிக்காலம் முடிவதற்கு முன்பே வழக்கமான தேர்தல் நடத்தப்பட வேண்டும்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect. Statement 2 is correct under Article 62."
+    },
+    // 90 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. The Contingency Fund of India is established under Article 280.\n2. The Finance Commission is constituted under Article 267.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. இந்திய எதிர்பாரா நிதி பிரிவு 280-இன் கீழ் அமைக்கப்பட்டுள்ளது.\n2. நிதி ஆணையம் பிரிவு 267-இன் கீழ் அமைக்கப்படுகிறது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect because the Articles are swapped: Contingency Fund is Article 267 and Finance Commission is Article 280."
+    },
+    // 91 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. The President appoints the Chief Justice of India and other judges of the Supreme Court and High Courts.\n2. The President has no power to appoint the Chairman and Members of UPSC.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. இந்தியத் தலைமை நீதிபதி மற்றும் உச்ச, உயர் நீதிமன்ற நீதிபதிகளைக் குடியரசுத் தலைவர் நியமிக்கிறார்.\n2. யுபிஎஸ்சி தலைவர் மற்றும் உறுப்பினர்களை நியமிக்கும் அதிகாரம் குடியரசுத் தலைவருக்கு இல்லை.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because the President appoints the Chairman and Members of UPSC."
+    },
+    // 92 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. Suspensive Veto can be overridden by the legislature with an ordinary majority.\n2. Pocket Veto refers to taking no action on a Bill passed by the legislature.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. தற்காலிக வீட்டோவைச் சட்டமன்றம் சாதாரணப் பெரும்பான்மையுடன் முறியடிக்க முடியும்.\n2. பாக்கெட் வீட்டோ என்பது சட்டமன்றம் நிறைவேற்றிய மசோதாவின் மீது எவ்வித நடவடிக்கையும் எடுக்காமல் இருப்பதைக் குறிக்கிறது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+
+    // Block 24 (3, 2, 1, 0) - President (2) + Vice-President (2)
+    // 93 (a: 3 - Neither 1 nor 2) - President
+    {
+        qE: "Consider the following statements:\n1. The President is directly elected by the people of India.\n2. The President nominates 12 members to the Lok Sabha.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. இந்தியக் குடியரசுத் தலைவர் மக்களால் நேரடியாகத் தேர்ந்தெடுக்கப்படுகிறார்.\n2. குடியரசுத் தலைவர் மக்களவைக்கு 12 உறுப்பினர்களை நியமிக்கிறார்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect. The President is indirectly elected by an Electoral College and nominates 12 members to the Rajya Sabha."
+    },
+    // 94 (a: 2 - Both 1 and 2) - President
+    {
+        qE: "Consider the following statements:\n1. All executive actions of the Government of India are taken in the name of the President.\n2. The President appoints the Speaker/Deputy Speaker of Lok Sabha and Chairman/Deputy Chairman of Rajya Sabha when those seats fall vacant.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. இந்திய அரசின் அனைத்து நிர்வாக நடவடிக்கைகளும் குடியரசுத் தலைவரின் பெயரிலேயே எடுக்கப்படுகின்றன.\n2. மக்களவைத் தலைவர்/துணைத் தலைவர் மற்றும் மாநிலங்களவைத் தலைவர்/துணைத் தலைவர் பதவிகள் காலியாகும்போது குடியரசுத் தலைவர் அவர்களை நியமிக்கிறார்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 95 (a: 1 - Only 2) - Vice-President
+    {
+        qE: "Consider the following statements:\n1. The Constitution explicitly lists the grounds on which the Vice-President can be removed.\n2. The Vice-President submits his resignation letter to the President of India.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. துணைக் குடியரசுத் தலைவரைப் பதவி நீக்கம் செய்வதற்கான காரணங்களை அரசியலமைப்பு வெளிப்படையாகப் பட்டியலிடுகிறது.\n2. துணைக் குடியரசுத் தலைவர் தனது ராஜினாமா கடிதத்தை இந்தியக் குடியரசுத் தலைவரிடம் சமர்ப்பிக்கிறார்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because the Constitution does NOT provide grounds on which the VP can be removed. Statement 2 is correct."
+    },
+    // 96 (a: 0 - Only 1) - Vice-President
+    {
+        qE: "Consider the following statements:\n1. When acting as President, the Vice-President does not perform the functions of the Chairman of the Rajya Sabha.\n2. Nominated members of Parliament are barred from voting in the Vice-President's election.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. குடியரசுத் தலைவராகச் செயல்படும்போது துணைக் குடியரசுத் தலைவர் மாநிலங்களவைத் தலைவரின் பணிகளைச் செய்வதில்லை.\n2. நாடாளுமன்றத்தின் நியமன உறுப்பினர்கள் துணைக் குடியரசுத் தலைவர் தேர்தலில் வாக்களிக்கத் தடை விதிக்கப்பட்டுள்ளது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because both elected and nominated members of Parliament vote in the VP's election."
+    },
+
+    // Block 25 (0, 2, 1, 3) - Vice-President (4)
+    // 97 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. The Vice-President of India is the second citizen of India.\n2. State Legislative Assembly members participate in the election of the Vice-President.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. இந்தியத் துணைக் குடியரசுத் தலைவர் இந்தியாவின் இரண்டாவது குடிமகன் ஆவார்.\n2. மாநில சட்டமன்ற உறுப்பினர்கள் துணைக் குடியரசுத் தலைவர் தேர்தலில் பங்கேற்கின்றனர்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because no SLA or SLC members participate in the VP's election."
+    },
+    // 98 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. Article 63 states that there shall be a Vice-President of India.\n2. A candidate for the office of Vice-President must be at least 35 years old and an Indian citizen.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. இந்தியாவிற்கு ஒரு துணைக் குடியரசுத் தலைவர் இருப்பார் என்று பிரிவு 63 கூறுகிறது.\n2. துணைக் குடியரசுத் தலைவர் பதவிக்கான வேட்பாளர் குறைந்தபட்சம் 35 வயது நிரம்பிய இந்தியக் குடிமகனாக இருக்க வேண்டும்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 99 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. The Vice-President takes the oath of office in front of the Chief Justice of India.\n2. The Vice-President draws the salary of the Chairman of the Rajya Sabha.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. துணைக் குடியரசுத் தலைவர் இந்தியத் தலைமை நீதிபதியின் முன்னிலையில் பதவிப் பிரமாணம் எடுத்துக்கொள்கிறார்.\n2. துணைக் குடியரசுத் தலைவர் மாநிலங்களவைத் தலைவரின் ஊதியத்தைப் பெறுகிறார்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because the VP takes the oath in front of the President. Statement 2 is correct."
+    },
+    // 100 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. A Vice-Presidential candidate must be qualified to be elected as a member of the Lok Sabha.\n2. There is a formal impeachment process for the Vice-President similar to the President.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. துணைக் குடியரசுத் தலைவர் வேட்பாளர் மக்களவை உறுப்பினராகத் தேர்ந்தெடுக்கப்படும் தகுதியைப் பெற்றிருக்க வேண்டும்.\n2. குடியரசுத் தலைவரைப் போலவே துணைக் குடியரசுத் தலைவருக்கும் முறையான பதவி நீக்க (Impeachment) நடைமுறை உள்ளது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect. A VP candidate must be qualified for Rajya Sabha, and there is no formal impeachment for the VP."
+    }
+];
+let quizData = [];
+let currentQ = 0;
+let answers = [];
+let status = []; // 0: Not Visited, 1: Not Answered, 2: Answered, 3: Marked, 4: Answered & Marked
+
+// Shuffle array algorithm
+function shuffleArray(array) {
+    let shuffled = array.slice();
+    for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled;
+}
+
+// Switch Views
+function switchView(viewId) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(viewId).classList.add('active');
+}
+
+function startQuiz() {
+    quizData = shuffleArray(baseQuizData);
+   answers = new Array(quizData.length).fill(null);
+   status = new Array(quizData.length).fill(0);
+    
+    switchView('view-quiz');
+    
+    buildPalette();
+    loadQuestion(0);
+    startTimer();
+    
+    if(window.innerWidth <= 768) {
+        document.getElementById('close-palette-btn').style.display = 'block';
+    }
+}
+
+function buildPalette() {
+    const grid = document.getElementById('palette-grid');
+    grid.innerHTML = '';
+    for(let i=0; i<quizData.length; i++) {
+        let bubble = document.createElement('div');
+        bubble.className = 'q-bubble status-' + status[i];
+        bubble.innerText = (i+1);
+        bubble.id = 'pb-' + i;
+        bubble.onclick = () => jumpToQuestion(i);
+        grid.appendChild(bubble);
+    }
+}
+
+function syncAnswer() {
+    let selected = document.querySelector('input[name="opt"]:checked');
+    if(selected) {
+        answers[currentQ] = parseInt(selected.value);
+    } else {
+        answers[currentQ] = null;
+    }
+}
+
+function updatePaletteCSS() {
+    for(let i=0; i<quizData.length; i++) {
+        let bubble = document.getElementById('pb-' + i);
+        bubble.className = 'q-bubble status-' + status[i];
+        if(i === currentQ) bubble.classList.add('active');
+    }
+}
+
+function loadQuestion(index) {
+    if(status[currentQ] === 0) {
+        status[currentQ] = (answers[currentQ] !== null) ? 2 : 1;
+    }
+    
+    currentQ = index;
+    if(status[currentQ] === 0) status[currentQ] = 1;
+
+    document.getElementById('q-no').innerText = "Question " + (currentQ + 1);
+    
+    // Format statement questions with line breaks
+    let qTextEn = quizData[currentQ].qE.replace(/\n/g, "<br>");
+    let qTextTa = quizData[currentQ].qT.replace(/\n/g, "<br>");
+    
+    document.getElementById('q-text-en').innerHTML = qTextEn;
+    document.getElementById('q-text-ta').innerHTML = qTextTa;
+
+    let optHtml = '';
+    for(let i=0; i<4; i++) {
+        let checked = (answers[currentQ] === i) ? 'checked' : '';
+        optHtml += `
+            <label class="option-label">
+                <input type="radio" name="opt" value="${i}" ${checked} onchange="syncAnswer()">
+                <div>
+                    <div>${quizData[currentQ].oE[i]}</div>
+                    <div style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 4px;">${quizData[currentQ].oT[i]}</div>
+                </div>
+            </label>
+        `;
+    }
+    document.getElementById('options-container').innerHTML = optHtml;
+    
+    // Clear scroll position to top of container when moving to a new question
+    document.querySelector('.question-scroll-area').scrollTop = 0;
+    
+    updatePaletteCSS();
+}
+
+function jumpToQuestion(i) {
+    syncAnswer();
+    loadQuestion(i);
+    if(window.innerWidth <= 768) togglePalette();
+}
+
+function saveAndNext() {
+    syncAnswer();
+    status[currentQ] = (answers[currentQ] !== null) ? 2 : 1;
+    if(currentQ < quizData.length - 1) loadQuestion(currentQ + 1);
+    else updatePaletteCSS();
+}
+
+function markAndNext() {
+    syncAnswer();
+    status[currentQ] = (answers[currentQ] !== null) ? 4 : 3;
+    if(currentQ < quizData.length - 1) loadQuestion(currentQ + 1);
+    else updatePaletteCSS();
+}
+
+function clearResponse() {
+    answers[currentQ] = null;
+    status[currentQ] = 1;
+    loadQuestion(currentQ);
+}
+
+function prevQuestion() {
+    syncAnswer();
+    if(currentQ > 0) loadQuestion(currentQ - 1);
+}
+
+function togglePalette() {
+    document.getElementById('palette').classList.toggle('open');
+}
+
+// Timer Logic
+let timeLimit = 30 * 60; // 15 mins
+let timerInterval;
+
+function startTimer() {
+    timerInterval = setInterval(() => {
+        timeLimit--;
+        let m = Math.floor(timeLimit / 60).toString().padStart(2, '0');
+        let s = (timeLimit % 60).toString().padStart(2, '0');
+        document.getElementById('timer').innerText = m + ':' + s;
+        if(timeLimit <= 0) {
+            clearInterval(timerInterval);
+            submitExam();
+        }
+    }, 1000);
+}
+
+// Custom Submit Modals
+function showSubmitConfirm() {
+    syncAnswer();
+    let unattempted = answers.filter(a => a === null).length;
+    let warningTxt = document.getElementById('unanswered-warning');
+    if(unattempted > 0) {
+        warningTxt.innerText = `You have ${unattempted} unattempted questions!`;
+        warningTxt.style.display = 'block';
+    } else {
+        warningTxt.style.display = 'none';
+    }
+    document.getElementById('confirm-modal').style.display = 'flex';
+}
+
+function closeSubmitConfirm() {
+    document.getElementById('confirm-modal').style.display = 'none';
+}
+
+function submitExam() {
+    clearInterval(timerInterval);
+    document.getElementById('confirm-modal').style.display = 'none';
+    syncAnswer();
+    
+    let correct = 0, wrong = 0, unattempted = 0;
+    
+    quizData.forEach((q, i) => {
+        if(answers[i] === null) unattempted++;
+        else if(answers[i] === q.a) correct++;
+        else wrong++;
+    });
+    
+    let score = correct - (wrong * 0.3333);
+    
+    document.getElementById('res-score').innerText = score.toFixed(2);
+    document.getElementById('res-correct').innerText = correct;
+    document.getElementById('res-wrong').innerText = wrong;
+    document.getElementById('res-unattempted').innerText = unattempted;
+    document.getElementById('out-of-text').innerText = `(Out of ${quizData.length})`;
+    switchView('view-results');
+}
+
+// Detailed Review with Tabs
+function showDetailedReview() {
+    let htmlCorrect = '';
+    let htmlWrong = '';
+    let htmlUnattempted = '';
+    
+    quizData.forEach((q, i) => {
+        let isAttempted = answers[i] !== null;
+        let isCorrect = isAttempted && answers[i] === q.a;
+        let cssClass = !isAttempted ? 'unattempted' : (isCorrect ? 'correct' : 'wrong');
+        
+        let chosenText = isAttempted ? q.oE[answers[i]] : "None";
+        let correctText = q.oE[q.a];
+        
+        let qText = q.qE.replace(/\n/g, "<br>");
+        let tagHtml = !isAttempted ? `<span class="answer-tag tag-unattempted">Unattempted</span>` : 
+                      isCorrect ? `<span class="answer-tag tag-correct">Correct (+1.0)</span>` : 
+                      `<span class="answer-tag tag-wrong">Incorrect (-0.33)</span>`;
+                      
+        let explanationText = q.exp || `The correct answer is ${correctText}.`;
+        
+        let itemHtml = `
+            <div class="review-item ${cssClass}">
+                <strong style="font-size: 1.1rem; color: #fff;">Q${i+1}: ${qText}</strong><br>
+                ${tagHtml}
+                <div style="margin-top: 15px; font-size: 0.95rem; display: grid; gap: 8px;">
+                    <div><span style="color: var(--text-secondary)">Your Answer:</span> <span style="color: ${!isAttempted ? '#9e9e9e' : isCorrect ? 'var(--color-answered)' : 'var(--color-not-answered)'}">${chosenText}</span></div>
+                    <div><span style="color: var(--text-secondary)">Correct Answer:</span> <span style="color: var(--color-answered); font-weight: bold;">${correctText}</span></div>
+                </div>
+                <div class="explanation-box">
+                    <strong style="color: var(--primary-cyan);">Explanation:</strong><br>
+                    ${explanationText}
+                </div>
+            </div>
+        `;
+        
+        if (!isAttempted) htmlUnattempted += itemHtml;
+        else if (isCorrect) htmlCorrect += itemHtml;
+        else htmlWrong += itemHtml;
+    });
+    
+    // Inject Content
+    document.getElementById('review-content-correct').innerHTML = htmlCorrect || "<div style='text-align:center; padding: 30px; color: var(--text-secondary);'>No correct answers recorded in this session.</div>";
+    document.getElementById('review-content-wrong').innerHTML = htmlWrong || "<div style='text-align:center; padding: 30px; color: var(--color-answered); font-weight: bold;'>Amazing job! You had no incorrect answers!</div>";
+    document.getElementById('review-content-unattempted').innerHTML = htmlUnattempted || "<div style='text-align:center; padding: 30px; color: var(--text-secondary);'>You attempted every single question. Great effort!</div>";
+    
+    // Setup Tab counts
+    document.getElementById('tab-count-correct').innerText = document.getElementById('res-correct').innerText;
+    document.getElementById('tab-count-wrong').innerText = document.getElementById('res-wrong').innerText;
+    document.getElementById('tab-count-unattempted').innerText = document.getElementById('res-unattempted').innerText;
+    
+    // Display Section
+    document.getElementById('post-exam-actions').style.display = 'none';
+    document.getElementById('detailed-review-section').style.display = 'block';
+    
+    // Default to the first tab that has data
+    if (htmlWrong) switchTab('wrong');
+    else if (htmlCorrect) switchTab('correct');
+    else switchTab('unattempted');
+}
+
+function switchTab(tabId) {
+    // Reset buttons and content visibility
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+    
+    // Activate chosen tab
+    document.querySelector(`.tab-btn[data-tab="${tabId}"]`).classList.add('active');
+    document.getElementById(`review-content-${tabId}`).classList.add('active');
+}
+</script>
+</body>
+</html>
